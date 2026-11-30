@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/expo/skills"
   ref: "8f2b6c0c65533e695243aa401eaa1cb6f1fe86c2"  # main as of 2026-10-08
   path: "plugins/expo/skills/expo-project-structure"
-  version: "0.1.4"
+  version: "0.2.0"
 
 provenance:
   repository_uri: "https://github.com/expo/skills"
