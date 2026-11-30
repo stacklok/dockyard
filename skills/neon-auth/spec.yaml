@@ -17,7 +17,7 @@ metadata:
 
 spec:
   repository: "https://github.com/neondatabase/agent-skills"
-  ref: "2b0e2b6f56d2b41c5363049e30e6ab72aa260cce"  # main as of 2026-09-18
+  ref: "d3601d9e1f9398b96a1ee25047bafba5f04199eb"  # main as of 2026-09-18
   path: "skills/neon-auth"
   version: "0.1.5"
 
