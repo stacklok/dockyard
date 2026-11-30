@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/mattpocock/skills"
   ref: "255351f0a1d3a3a1b6fcf87200c1110f5e8c5777"  # main as of 2026-08-06
   path: "skills/engineering/wizard"
-  version: "0.3.6"
+  version: "0.3.7"
 
 provenance:
   repository_uri: "https://github.com/mattpocock/skills"
