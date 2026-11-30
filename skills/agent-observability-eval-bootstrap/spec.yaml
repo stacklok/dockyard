@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/datadog-labs/agent-skills"
   ref: "08f698841e0dfbba09832296f20f13faa44680eb"
   path: "agent-observability/agent-observability-eval-bootstrap"
-  version: "0.6.1"
+  version: "0.6.2"
 
 provenance:
   repository_uri: "https://github.com/datadog-labs/agent-skills"
