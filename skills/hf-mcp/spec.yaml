@@ -13,7 +13,7 @@ spec:
   repository: "https://github.com/huggingface/skills"
   ref: "aafb3adfb80951cc90836cc6fd17bb345aa49eef"  # main as of 2026-04-16
   path: "hf-mcp/skills/hf-mcp"
-  version: "0.3.6"
+  version: "0.4.0"
 
 provenance:
   repository_uri: "https://github.com/huggingface/skills"
