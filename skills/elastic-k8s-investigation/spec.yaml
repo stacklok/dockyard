@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/elastic/agent-skills"
   ref: "c0a85e3f7d409db057fece802660627cecf7022c"  # main as of 2026-10-08
   path: "skills/observability/k8s-investigation"
-  version: "0.1.1"
+  version: "0.1.2"
 
 provenance:
   repository_uri: "https://github.com/elastic/agent-skills"
