@@ -9,7 +9,7 @@ metadata:
 
 spec:
   repository: "https://github.com/mongodb/agent-skills"
-  ref: "b021341da88746ce2ebe8e89a58eed12bd73257e"  # main as of 2026-04-07
+  ref: "967cbea1a51e6b9387304e1e88ebf57151207c70"  # main as of 2026-04-07
   path: "skills/mongodb-connection"
   version: "0.7.0"
 
