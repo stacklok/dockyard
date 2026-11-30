@@ -9,7 +9,7 @@ metadata:
 
 spec:
   repository: "https://github.com/elastic/agent-skills"
-  ref: "09d879dfe23436684e11391a5e5a74a2aedd6b04"  # main as of 2026-10-08
+  ref: "c0a85e3f7d409db057fece802660627cecf7022c"  # main as of 2026-10-08
   path: "skills/observability/k8s-investigation"
   version: "0.1.1"
 
