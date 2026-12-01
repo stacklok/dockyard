@@ -11,7 +11,7 @@ metadata:
 
 spec:
   package: "next-devtools-mcp"
-  version: "0.4.0"
+  version: "0.4.2"
   overrides:
     - package: "@modelcontextprotocol/sdk"
       version: "1.26.0"
