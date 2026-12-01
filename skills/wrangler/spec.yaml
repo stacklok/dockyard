@@ -9,9 +9,9 @@ metadata:
 
 spec:
   repository: "https://github.com/cloudflare/skills"
-  ref: "5108325ecceabc899c761e07aa617b09c02445ee"  # main as of 2026-04-16
+  ref: "ff191de7d903788eceaf516a514ae7d3b56b924a"  # main as of 2026-04-16
   path: "skills/wrangler"
-  version: "0.4.1"
+  version: "0.4.2"
 
 provenance:
   repository_uri: "https://github.com/cloudflare/skills"

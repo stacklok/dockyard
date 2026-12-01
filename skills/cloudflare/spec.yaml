@@ -9,9 +9,9 @@ metadata:
 
 spec:
   repository: "https://github.com/cloudflare/skills"
-  ref: "5108325ecceabc899c761e07aa617b09c02445ee"
+  ref: "ff191de7d903788eceaf516a514ae7d3b56b924a"
   path: "skills/cloudflare"
-  version: "0.7.1"
+  version: "0.7.2"
 
 provenance:
   repository_uri: "https://github.com/cloudflare/skills"
