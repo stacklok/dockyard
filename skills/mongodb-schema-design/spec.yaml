@@ -9,9 +9,9 @@ metadata:
 
 spec:
   repository: "https://github.com/mongodb/agent-skills"
-  ref: "b021341da88746ce2ebe8e89a58eed12bd73257e"
+  ref: "967cbea1a51e6b9387304e1e88ebf57151207c70"
   path: "skills/mongodb-schema-design"
-  version: "0.7.0"
+  version: "0.8.0"
 
 provenance:
   repository_uri: "https://github.com/mongodb/agent-skills"
