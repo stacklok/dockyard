@@ -9,9 +9,9 @@ metadata:
 
 spec:
   repository: "https://github.com/expo/skills"
-  ref: "88d9bd79f3fa8452a778fbac65bae162c0b32ce4"  # main as of 2026-10-08
+  ref: "8f2b6c0c65533e695243aa401eaa1cb6f1fe86c2"  # main as of 2026-10-08
   path: "plugins/expo/skills/expo-native-ui"
-  version: "0.1.4"
+  version: "0.2.0"
 
 provenance:
   repository_uri: "https://github.com/expo/skills"
