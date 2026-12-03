@@ -1,0 +1,18 @@
+# Firecrawl Scrape Skill
+# Read a known page or run a selected Firecrawl Alexandria data tool through the Firecrawl CLI.
+# Source: https://github.com/firecrawl/skills
+# Will publish as: ghcr.io/stacklok/dockyard/skills/firecrawl-scrape:0.1.0
+
+metadata:
+  name: firecrawl-scrape
+  description: "Read a known webpage or execute a discovered workflow or data-provider capability. Use for page content or structured results once the URL or tool is selected."
+
+spec:
+  repository: "https://github.com/firecrawl/skills"
+  ref: "1d4b0728d0f448cafef2eb8370c907fde7cb6f42"  # main as of 2026-12-03
+  path: "skills/core/firecrawl-scrape"
+  version: "0.1.0"
+
+provenance:
+  repository_uri: "https://github.com/firecrawl/skills"
+  repository_ref: "refs/heads/main"
