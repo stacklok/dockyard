@@ -221,13 +221,16 @@ jobs:
             core.setOutput('head-sha', pr.head.sha);
             core.setOutput('pr-number', String(pr.number));
             const identityName = `trusted-scan-identity-pr-${pr.number}-${pr.head.sha}`;
-            const expectedTitle = `Trusted skill scan for PR #${pr.number} at ${pr.head.sha}`;
+            // Trusted scan runs are titled by head SHA only (the PR number is
+            // unknown when a workflow_run run is named). The PR binding is
+            // enforced by the identity artifact name and scan-approval.json.
+            const expectedTitle = `Trusted skill scan at ${pr.head.sha}`;
             const matchingRuns = async () => {
               const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 workflow_id: 'trusted-skill-scan.yml',
-                event: 'pull_request_target',
+                event: 'workflow_run',
                 per_page: 100,
               });
               return runs
@@ -267,7 +270,7 @@ jobs:
             }
             if (
               latest.conclusion !== 'success' ||
-              latest.event !== 'pull_request_target' ||
+              latest.event !== 'workflow_run' ||
               latest.path !== '.github/workflows/trusted-skill-scan.yml'
             ) {
               core.setFailed(
@@ -456,7 +459,7 @@ jobs:
           identity = approval.get('identity') or {}
           canonical = json.dumps(identity, sort_keys=True, separators=(',', ':')).encode()
           expected = {
-              'event': 'pull_request_target',
+              'event': 'workflow_run',
               'pr_number': os.environ['APPROVED_PR_NUMBER'],
               'head_sha': os.environ['APPROVED_HEAD_SHA'],
               'run_id': os.environ['APPROVED_RUN_ID'],

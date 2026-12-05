@@ -16,7 +16,7 @@ permissions: {}
 jobs:
   skill-scan-report:
     runs-on: ubuntu-latest
-    if: github.event.workflow_run.event == 'pull_request_target'
+    if: github.event.workflow_run.event == 'workflow_run'
     steps:
       - name: Generate GitHub App token
         id: app-token
@@ -37,6 +37,8 @@ jobs:
           path: scan-artifacts
         continue-on-error: true
 
+      # Absent when the trusted run skipped a superseded head or failed
+      # before discovery finished; the script below treats that as a no-op.
       - name: Download trusted run identity
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -44,6 +46,7 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ steps.app-token.outputs.token }}
           path: scan-identity
+        continue-on-error: true
 
       - name: Comment PR with scan results
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -67,6 +70,10 @@ jobs:
             };
 
             const identityFiles = findNamedFiles('scan-identity', 'trusted-scan-context.json');
+            if (identityFiles.length === 0) {
+              core.info('Trusted run recorded no report context (superseded head or early failure); nothing to report.');
+              return;
+            }
             if (identityFiles.length !== 1) {
               core.setFailed(`Expected one trusted run identity, found ${identityFiles.length}.`);
               return;

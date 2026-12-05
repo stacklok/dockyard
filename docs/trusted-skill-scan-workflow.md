@@ -11,19 +11,19 @@ OCI artifact.
 
 ## Workflow overview
 
-Four workflows participate in a normal skill change:
+Five workflows participate in a normal skill change:
 
 | Workflow | Trigger | Responsibility |
 | --- | --- | --- |
 | `check-skills.yml` | `pull_request` | Validates and builds proposed skills without scanner or publishing credentials. |
-| `trusted-skill-scan.yml` | `pull_request_target` | Runs the trusted scanner, evaluates the proposed allowlist, and records approval artifacts for the exact pull request head. |
+| `skill-scan-request.yml` | `pull_request` | Does nothing except complete, which triggers the trusted scan. It has no permissions or credentials. |
+| `trusted-skill-scan.yml` | `workflow_run` | Runs the trusted scanner, evaluates the proposed allowlist, records approval artifacts for the exact pull request head, and sets the `Trusted Skill Scan` commit status. |
 | `skill-scan-report.yml` | `workflow_run` | Reports results on the pull request if the scanned head is still current. |
 | `build-skills.yml` | Push to `main` | Verifies the pull request approval, publishes each passing skill, and creates its security attestation. |
 
 The skill version workflow can add a second commit to Renovate and Dependabot
-pull requests. The trusted scan workflow coordinates scans across those heads
-so the current head has a visible pending check while it waits for reusable
-results from the earlier head.
+pull requests. The trusted scan workflow queues runs for the same head branch
+so the later head can reuse raw results from the earlier one.
 
 ```mermaid
 flowchart TD
@@ -48,13 +48,25 @@ read-only `GITHUB_TOKEN`, including through the `github.token` context. The
 workflow validates specifications and confirms that the proposed skill can be
 packaged, but it does not run the LLM-backed scanner or publish artifacts.
 
-`trusted-skill-scan.yml` has access to the scanner credential. It checks out
-the workflow and scanner implementation from `github.workflow_sha`, the exact
-trusted commit from which GitHub loaded the `pull_request_target` workflow.
-This avoids using `pull_request.base.sha`, which can remain at an older merge
-base after `main` advances. The workflow fetches each proposed `spec.yaml`
-through the GitHub contents API and treats the file as data. Pull request code
-is never executed in this workflow.
+`trusted-skill-scan.yml` has access to the scanner credential. GitHub always
+loads `workflow_run` workflows from the default branch, so a pull request
+cannot change the scanner that judges it. The workflow checks out the scanner
+implementation from `github.workflow_sha`, the exact default-branch commit that
+supplied the workflow. It trusts nothing from the triggering
+`skill-scan-request.yml` run: it requires that run's event to be
+`pull_request`, then resolves the pull request through the API by head
+repository and branch and binds it to `workflow_run.head_sha`. It fetches each
+proposed `spec.yaml` through the GitHub contents API and treats the file as
+data. Pull request code is never executed in this workflow.
+
+The `main` resolver accepts an approval only from a run whose event is
+`workflow_run` and whose path is `.github/workflows/trusted-skill-scan.yml`.
+Only the default-branch copy of the workflow can produce such a run, which is
+what makes the approval trustworthy.
+
+Fork pull requests follow the repository's fork workflow approval setting.
+When a maintainer must approve a fork's workflows, the trusted scan starts only
+after `skill-scan-request.yml` is approved and completes.
 
 The trusted workflow also enforces the following boundaries:
 
@@ -82,14 +94,12 @@ Renovate first updates `spec.ref`. The skill version workflow can then commit
 the corresponding `spec.version` changes, which produces another trusted scan
 run for the same pull request.
 
-After discovery, the `Trusted skill scan coordination` job appears on every
-skill-changing head. It repeatedly finds the newest earlier active trusted
-scan for that pull request and waits until no earlier run remains. This
-serializes a burst of heads rather than allowing several scan matrices to start
-when the oldest run finishes. The coordination job waits for up to 75 minutes
-and has an 80-minute job timeout.
+Trusted scan runs share a concurrency group per head repository and branch, and
+GitHub queues them instead of canceling. When a queued run starts, discovery
+checks whether its head SHA is still the pull request's head. A superseded head
+is skipped without scanning, because the run for the newer head covers it.
 
-After coordination, each matrix entry looks for a content-addressed raw scan.
+Each matrix entry looks for a content-addressed raw scan.
 The cache identity includes the upstream repository, ref, path, resolved tree,
 scanner version, scan profile, workflow, requirements, and scanner wrapper.
 An exact match restores the raw scanner output and verifies its manifest and
@@ -98,6 +108,11 @@ proposed allowlist. This lets an autofix head reuse the expensive scan while
 still receiving an approval bound to its own specification and head SHA.
 
 ### Reporting results
+
+`workflow_run` runs do not appear in a pull request's checks, so the trusted
+scan publishes a `Trusted Skill Scan` commit status on the scanned head. It is
+`pending` while the matrix runs and becomes `success` only when every changed
+skill passes.
 
 `skill-scan-report.yml` starts after a trusted scan completes. It downloads the
 report context and scan summaries, then updates the pull request's single
@@ -169,11 +184,13 @@ resolver logs before treating the run as an expected reuse.
 
 ## Troubleshooting
 
-### The current pull request head remains pending
+### The pull request has no Trusted Skill Scan status
 
-Open `Trusted skill scan coordination`. A log naming an earlier run means the
-current head is waiting for that run to finish and publish reusable raw scans.
-The job rechecks recent runs for the pull request branch every 60 seconds.
+Check the `Skill Scan Request` run for the head commit. For a fork, it may be
+waiting for maintainer approval. If it completed, find the `Trusted skill scan
+at <HEAD>` run on the Actions tab. It may be queued behind an earlier run for
+the same branch, or its discovery job may have found that a newer commit
+superseded the head.
 
 ### A completed scan did not update the pull request comment
 
