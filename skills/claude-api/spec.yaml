@@ -9,7 +9,7 @@ metadata:
 
 spec:
   repository: "https://github.com/anthropics/skills"
-  ref: "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+  ref: "c82f95bc9d46711013adb11f692bcd915f559ce0"
   path: "skills/claude-api"
   version: "0.8.2"
 
