@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/cloudflare/skills"
   ref: "47dfc2ce969bf62acf8bc231198ade4bb02712e0"  # main as of 2026-04-16
   path: "skills/durable-objects"
-  version: "0.4.2"
+  version: "0.4.3"
 
 provenance:
   repository_uri: "https://github.com/cloudflare/skills"
