@@ -21,7 +21,7 @@ spec:
   repository: "https://github.com/neondatabase/agent-skills"
   ref: "c8a07aa24151d9bfec2013702360e84607be50e0"  # main as of 2026-09-18
   path: "skills/neon"
-  version: "0.1.6"
+  version: "0.1.7"
 
 provenance:
   repository_uri: "https://github.com/neondatabase/agent-skills"
