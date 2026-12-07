@@ -18,7 +18,7 @@ spec:
   repository: "https://github.com/google-gemini/gemini-skills"
   ref: "74ef0a6020769b4ed583c8093179850a16ab9f2a"  # main as of 2026-09-18
   path: "skills/gemini-omni-flash-api"
-  version: "0.5.0"
+  version: "0.6.0"
 
 provenance:
   repository_uri: "https://github.com/google-gemini/gemini-skills"
