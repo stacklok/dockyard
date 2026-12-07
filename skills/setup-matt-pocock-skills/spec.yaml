@@ -12,7 +12,7 @@ spec:
   repository: "https://github.com/mattpocock/skills"
   ref: "3e16bfae7f8810fc16e49adce5e7fe0773c79762"  # main as of 2026-08-06
   path: "skills/engineering/setup-matt-pocock-skills"
-  version: "0.6.6"
+  version: "0.6.7"
 
 provenance:
   repository_uri: "https://github.com/mattpocock/skills"
