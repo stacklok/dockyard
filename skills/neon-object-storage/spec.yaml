@@ -19,7 +19,7 @@ metadata:
 
 spec:
   repository: "https://github.com/neondatabase/agent-skills"
-  ref: "d3601d9e1f9398b96a1ee25047bafba5f04199eb"  # main as of 2026-09-18
+  ref: "c8a07aa24151d9bfec2013702360e84607be50e0"  # main as of 2026-09-18
   path: "skills/neon-object-storage"
   version: "0.1.6"
 
