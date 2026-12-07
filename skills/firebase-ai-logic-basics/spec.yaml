@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/firebase/agent-skills"
   ref: "2651897b88c2dd3313f4f1b348d46f42ec0b420f"
   path: "skills/firebase-ai-logic-basics"
-  version: "0.5.3"
+  version: "0.6.0"
 
 provenance:
   repository_uri: "https://github.com/firebase/agent-skills"
