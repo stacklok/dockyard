@@ -12,7 +12,7 @@ metadata:
 
 spec:
   repository: "https://github.com/cloudflare/skills"
-  ref: "ff191de7d903788eceaf516a514ae7d3b56b924a"  # main as of 2026-08-07
+  ref: "47dfc2ce969bf62acf8bc231198ade4bb02712e0"  # main as of 2026-08-07
   path: "skills/sandbox-migrate-to-next"
   version: "0.2.2"
 
