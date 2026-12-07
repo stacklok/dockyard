@@ -12,7 +12,7 @@ spec:
   repository: "https://github.com/upstash/context7"
   ref: "1a77754d9e40ecf82849bd55bd5917dc2116cf1c"  # master as of 2026-08-11
   path: "skills/context7-cli"
-  version: "0.4.6"
+  version: "0.4.7"
 
 provenance:
   repository_uri: "https://github.com/upstash/context7"
