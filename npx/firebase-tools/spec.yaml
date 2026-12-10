@@ -12,7 +12,7 @@ metadata:
 
 spec:
   package: "firebase-tools"
-  version: "15.37.0"
+  version: "15.39.0"
   args:
     - "mcp"
 
