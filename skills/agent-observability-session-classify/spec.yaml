@@ -23,3 +23,6 @@ security:
     # longer filters them (see #1047).
     - rule_id: ACTIVE_DYNAMIC_EXECUTION
       reason: "FP: SKILL.md:560 is a documented Python helper that calls `subprocess.run([\"pup\", \"audit-logs\", \"search\", ...])` with an argument list (no shell) to query the user's Datadog audit logs through the pup CLI."
+    # skill-scanner 2.3.3 reports the same helper under a new rule ID.
+    - rule_id: MDBLOCK_PYTHON_SUBPROCESS
+      reason: "FP: SKILL.md:560 and :709 are two copies of the same documented `pup_audit` helper, which calls `subprocess.run([\"pup\", \"audit-logs\", \"search\", ...])` with an argument list (no shell) to query the user's own Datadog audit logs through the pup CLI."
