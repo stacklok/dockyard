@@ -10,9 +10,9 @@ metadata:
 
 spec:
   repository: "https://github.com/upstash/context7"
-  ref: "dd443f807fb8d4d54ed05ffde176b21c159530ae"  # master as of 2026-08-11
+  ref: "1a77754d9e40ecf82849bd55bd5917dc2116cf1c"  # master as of 2026-08-11
   path: "skills/context7-mcp"
-  version: "0.3.9"
+  version: "0.3.10"
 
 provenance:
   repository_uri: "https://github.com/upstash/context7"
