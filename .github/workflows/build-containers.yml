@@ -10,6 +10,7 @@ on:
       - 'cmd/dockhand/**'
       - 'scripts/mcp-scan/**'
       - 'scripts/override-check/**'
+      - 'scripts/ci/changed-dockerfiles.sh'
       - '.github/workflows/build-containers.yml'
       - '.github/workflows/mcp-scan-report.yml'
       - 'go.mod'
@@ -23,6 +24,7 @@ on:
       - 'cmd/dockhand/**'
       - 'scripts/mcp-scan/**'
       - 'scripts/override-check/**'
+      - 'scripts/ci/changed-dockerfiles.sh'
       - '.github/workflows/build-containers.yml'
       - '.github/workflows/mcp-scan-report.yml'
       - 'go.mod'
@@ -67,7 +69,8 @@ jobs:
       # A go.mod/go.sum change (typically a toolhive bump) can change the
       # Dockerfile dockhand generates, but usually doesn't. Find the base
       # commit so the next steps can render every Dockerfile with both
-      # binaries and rebuild only the ones that differ.
+      # binaries and rebuild only the ones that differ. The comparison also
+      # runs when its script changed, so edits to it get exercised.
       - name: Detect Go dependency changes
         id: deps
         env:
@@ -80,16 +83,16 @@ jobs:
           elif [ "$EVENT_NAME" == "push" ]; then
             base_sha=$(git rev-parse HEAD~1)
           fi
-          go_deps_changed=false
-          if [ -n "$base_sha" ] && [ -n "$(git diff --name-only "$base_sha" HEAD -- go.mod go.sum)" ]; then
-            go_deps_changed=true
+          compare=false
+          if [ -n "$base_sha" ] && [ -n "$(git diff --name-only "$base_sha" HEAD -- go.mod go.sum scripts/ci/changed-dockerfiles.sh)" ]; then
+            compare=true
           fi
           echo "base-sha=$base_sha" >> "$GITHUB_OUTPUT"
-          echo "go-deps-changed=$go_deps_changed" >> "$GITHUB_OUTPUT"
-          echo "Base: ${base_sha:-none}, Go dependencies changed: $go_deps_changed"
+          echo "compare=$compare" >> "$GITHUB_OUTPUT"
+          echo "Base: ${base_sha:-none}, compare Dockerfiles: $compare"
 
       - name: Set up Go
-        if: steps.deps.outputs.go-deps-changed == 'true'
+        if: steps.deps.outputs.compare == 'true'
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: 'go.mod'
@@ -100,7 +103,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
           BASE_SHA: ${{ steps.deps.outputs.base-sha }}
-          GO_DEPS_CHANGED: ${{ steps.deps.outputs.go-deps-changed }}
+          COMPARE: ${{ steps.deps.outputs.compare }}
         run: |
           # Find all spec.yaml files in protocol directories
           all_configs=$(find npx uvx go -name "spec.yaml" -type f 2>/dev/null | sort)
@@ -123,10 +126,10 @@ jobs:
           # must fail the job rather than silently select nothing.
           add_changed_dockerfiles() {
             local changed
-            if [ "$GO_DEPS_CHANGED" != "true" ]; then
+            if [ "$COMPARE" != "true" ]; then
               return
             fi
-            echo "Go dependencies changed - comparing generated Dockerfiles against ${BASE_SHA}"
+            echo "Comparing generated Dockerfiles against ${BASE_SHA}"
             # shellcheck disable=SC2086 # all_configs is a newline-separated list of paths
             changed=$(scripts/ci/changed-dockerfiles.sh "$BASE_SHA" $all_configs)
             configs_to_build=$(printf '%s\n%s\n' "$configs_to_build" "$changed" | { grep -v '^$' || true; } | sort -u)

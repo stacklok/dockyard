@@ -8,6 +8,7 @@ on:
       - 'cmd/dockhand/**'
       - 'internal/skills/**'
       - 'scripts/skill-scan/**'
+      - 'scripts/ci/skill-packager-changed.sh'
       - '.github/workflows/build-skills.yml'
       - '.github/workflows/check-skills.yml'
       - '.github/workflows/trusted-skill-scan.yml'
@@ -31,6 +32,7 @@ jobs:
       contents: read
     outputs:
       changed-configs: ${{ steps.find-configs.outputs.changed-configs }}
+      validate-all: ${{ steps.find-configs.outputs.validate-all }}
       scanner-smoke: ${{ steps.find-configs.outputs.scanner-smoke }}
     steps:
       - name: Checkout repository
@@ -40,8 +42,9 @@ jobs:
           persist-credentials: false
 
       # A go.mod/go.sum change (typically a toolhive bump) only alters skill
-      # artifacts if it changes the OCI packager's source. Set up Go only
-      # then, so find-configs can compare the packager at both commits.
+      # artifacts if it changes the OCI packager. Set up Go only then, or when
+      # the comparison script itself changed (so edits to it get exercised),
+      # so find-configs can compare the packager at both commits.
       - name: Detect Go dependency changes
         id: deps
         env:
@@ -53,12 +56,17 @@ jobs:
           if [ -n "$(git diff --name-only "$base_sha" HEAD -- go.mod go.sum)" ]; then
             go_deps_changed=true
           fi
+          compare=$go_deps_changed
+          if [ -n "$(git diff --name-only "$base_sha" HEAD -- scripts/ci/skill-packager-changed.sh)" ]; then
+            compare=true
+          fi
           echo "base-sha=$base_sha" >> "$GITHUB_OUTPUT"
           echo "go-deps-changed=$go_deps_changed" >> "$GITHUB_OUTPUT"
-          echo "Base: $base_sha, Go dependencies changed: $go_deps_changed"
+          echo "compare=$compare" >> "$GITHUB_OUTPUT"
+          echo "Base: $base_sha, Go dependencies changed: $go_deps_changed, compare packager: $compare"
 
       - name: Set up Go
-        if: steps.deps.outputs.go-deps-changed == 'true'
+        if: steps.deps.outputs.compare == 'true'
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: 'go.mod'
@@ -69,6 +77,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           BASE_SHA: ${{ steps.deps.outputs.base-sha }}
           GO_DEPS_CHANGED: ${{ steps.deps.outputs.go-deps-changed }}
+          COMPARE: ${{ steps.deps.outputs.compare }}
         run: |
           set -euo pipefail
           all_configs=$(find skills -name "spec.yaml" -type f 2>/dev/null | sort)
@@ -84,21 +93,26 @@ jobs:
           done
 
           # A go.mod/go.sum change rebuilds every skill only when it changes
-          # the OCI packager's source or the toolhive code that parses and
-          # validates SKILL.md; see scripts/ci/skill-packager-changed.sh. The
-          # parsing code can't change artifact bytes, but a stricter parser
-          # can reject an existing skill, and this check never publishes, so
-          # it validates every skill in that case too.
+          # the OCI packager; see scripts/ci/skill-packager-changed.sh.
           packager_changed=unchanged
-          if [ "$GO_DEPS_CHANGED" == "true" ]; then
-            packager_changed=$(scripts/ci/skill-packager-changed.sh "$BASE_SHA" \
-              github.com/stacklok/toolhive-core/oci/skills \
-              github.com/stacklok/toolhive/pkg/skills)
+          if [ "$COMPARE" == "true" ]; then
+            packager_changed=$(scripts/ci/skill-packager-changed.sh "$BASE_SHA")
           fi
 
+          full_check=false
           if grep -qE '^(cmd/dockhand/|internal/skills/)' <<<"$changed_files" \
             || [ "$packager_changed" == "changed" ]; then
             configs_to_build="$all_configs"
+            full_check=true
+          fi
+
+          # Toolhive's SKILL.md parsing and name validation can't change the
+          # artifact bytes, but a stricter version can reject an existing
+          # skill. When go.mod/go.sum changed and the matrix isn't already
+          # checking every skill, validate them all in a single job instead.
+          validate_all=false
+          if [ "$GO_DEPS_CHANGED" == "true" ] && [ "$full_check" == "false" ]; then
+            validate_all=true
           fi
 
           if [ -z "$configs_to_build" ] \
@@ -116,17 +130,18 @@ jobs:
           # packager unchanged).
           configs_json=$( { grep -v '^$' <<<"$configs_to_build" || true; } | jq -R -s -c 'split("\n")[:-1]')
           echo "changed-configs=$configs_json" >> "$GITHUB_OUTPUT"
+          echo "validate-all=$validate_all" >> "$GITHUB_OUTPUT"
           echo "scanner-smoke=$scanner_smoke" >> "$GITHUB_OUTPUT"
           echo "Skill configurations to check: $configs_json"
 
-  # Compile dockhand once per run so the matrix cells below download it
-  # instead of each rebuilding it (and the toolhive dependency tree) from
-  # scratch. The artifact is scoped to this run and built from the same merge
-  # commit every other job checks out.
+  # Compile dockhand once per run so the jobs below download it instead of
+  # each rebuilding it (and the toolhive dependency tree) from scratch. The
+  # artifact is scoped to this run and built from the same merge commit every
+  # other job checks out.
   build-dockhand:
     needs: discover-skill-configs
     runs-on: ubuntu-latest
-    if: needs.discover-skill-configs.outputs.changed-configs != '[]'
+    if: needs.discover-skill-configs.outputs.changed-configs != '[]' || needs.discover-skill-configs.outputs.validate-all == 'true'
     permissions:
       contents: read
     steps:
@@ -150,6 +165,53 @@ jobs:
           path: dockhand
           if-no-files-found: error
           retention-days: 30
+
+  # Validate every skill's SKILL.md in one job (parallel within the job)
+  # rather than one matrix cell per skill. Runs on go.mod/go.sum changes that
+  # don't already put every skill through the matrix; see find-configs.
+  validate-all-skills:
+    needs: [discover-skill-configs, build-dockhand]
+    runs-on: ubuntu-latest
+    if: needs.discover-skill-configs.outputs.validate-all == 'true'
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Artifacts do not preserve the executable bit.
+      - name: Download dockhand
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dockhand
+          path: /tmp/dockhand-bin
+
+      - name: Install dockhand
+        run: install -m 0755 /tmp/dockhand-bin/dockhand /tmp/dockhand
+
+      - name: Validate every skill
+        run: |
+          set -euo pipefail
+          logs=$(mktemp -d)
+          export logs
+          find skills -name spec.yaml -type f | sort \
+            | xargs -P 8 -I{} sh -c \
+              'log="$logs/$(echo "$1" | tr / _).log"; /tmp/dockhand validate-skill --config "$1" >"$log" 2>&1 || echo "$1" >>"$logs/failed"' _ {}
+          total=$(find skills -name spec.yaml -type f | wc -l)
+          if [ -s "$logs/failed" ]; then
+            sort "$logs/failed" | while read -r config; do
+              echo "::group::FAILED $config"
+              cat "$logs/$(echo "$config" | tr / _).log"
+              echo "::endgroup::"
+              echo "::error title=Skill validation failed::$config"
+            done
+            echo "$(wc -l < "$logs/failed") of $total skills failed validation"
+            exit 1
+          fi
+          echo "All $total skills validated"
 
   validate-skills:
     needs: [discover-skill-configs, build-dockhand]

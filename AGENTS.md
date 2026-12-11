@@ -111,5 +111,7 @@ Full policy: [docs/skill-versioning.md](docs/skill-versioning.md).
   whim; it fans out into a large CI run. A `go.mod`/`go.sum` change (such
   as a toolhive bump) only rebuilds what it actually affects: containers
   whose generated Dockerfile differs (`scripts/ci/changed-dockerfiles.sh`),
-  and all skills only if the OCI packager's source changed
-  (`scripts/ci/skill-packager-changed.sh`).
+  and all skills only if the OCI packager changed
+  (`scripts/ci/skill-packager-changed.sh`). On PRs, `check-skills.yml`
+  still validates every skill's SKILL.md, but in a single job rather than
+  a matrix.

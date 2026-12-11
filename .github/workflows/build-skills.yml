@@ -8,6 +8,7 @@ on:
       - 'cmd/dockhand/**'
       - 'internal/skills/**'
       - 'scripts/skill-scan/**'
+      - 'scripts/ci/skill-packager-changed.sh'
       - '.github/workflows/build-skills.yml'
       - '.github/workflows/trusted-skill-scan.yml'
       - '.github/workflows/skill-scan-report.yml'
@@ -48,8 +49,9 @@ jobs:
           persist-credentials: false
 
       # A go.mod/go.sum change (typically a toolhive bump) only alters skill
-      # artifacts if it changes the OCI packager's source. Find the base
-      # commit so find-configs can compare the packager at both commits.
+      # artifacts if it changes the OCI packager. Find the base commit so
+      # find-configs can compare the packager at both commits. The comparison
+      # also runs when its script changed, so edits to it get exercised.
       - name: Detect Go dependency changes
         id: deps
         env:
@@ -59,16 +61,16 @@ jobs:
           if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
             base_sha="$BEFORE_SHA"
           fi
-          go_deps_changed=false
-          if [ -n "$base_sha" ] && [ -n "$(git diff --name-only "$base_sha" HEAD -- go.mod go.sum)" ]; then
-            go_deps_changed=true
+          compare=false
+          if [ -n "$base_sha" ] && [ -n "$(git diff --name-only "$base_sha" HEAD -- go.mod go.sum scripts/ci/skill-packager-changed.sh)" ]; then
+            compare=true
           fi
           echo "base-sha=$base_sha" >> "$GITHUB_OUTPUT"
-          echo "go-deps-changed=$go_deps_changed" >> "$GITHUB_OUTPUT"
-          echo "Base: ${base_sha:-none}, Go dependencies changed: $go_deps_changed"
+          echo "compare=$compare" >> "$GITHUB_OUTPUT"
+          echo "Base: ${base_sha:-none}, compare packager: $compare"
 
       - name: Set up Go
-        if: steps.deps.outputs.go-deps-changed == 'true'
+        if: steps.deps.outputs.compare == 'true'
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: 'go.mod'
@@ -78,7 +80,7 @@ jobs:
         env:
           BEFORE_SHA: ${{ github.event.before }}
           BASE_SHA: ${{ steps.deps.outputs.base-sha }}
-          GO_DEPS_CHANGED: ${{ steps.deps.outputs.go-deps-changed }}
+          COMPARE: ${{ steps.deps.outputs.compare }}
         run: |
           # Find all skill spec.yaml files
           all_configs=$(find skills -name "spec.yaml" -type f 2>/dev/null | sort)
@@ -111,7 +113,7 @@ jobs:
           # errexit does not apply in a function called as an if condition,
           # and a failed comparison must fail the job, not read as unchanged.
           packager_changed=unchanged
-          if [ "$GO_DEPS_CHANGED" == "true" ]; then
+          if [ "$COMPARE" == "true" ]; then
             packager_changed=$(scripts/ci/skill-packager-changed.sh "$BASE_SHA")
           fi
 

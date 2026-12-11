@@ -15,6 +15,10 @@
 # that fail to render with either binary are printed as changed so the real
 # build surfaces the error. Progress goes to stderr; stdout carries only the
 # changed spec paths, one per line.
+#
+# If BASE_SHA is not a reachable commit (for example after a force-push),
+# prints every spec so callers fall back to a full rebuild. Any other error
+# exits non-zero.
 set -euo pipefail
 
 if [ "$#" -lt 2 ]; then
@@ -24,6 +28,12 @@ fi
 
 base_sha="$1"
 shift
+
+if ! git cat-file -e "${base_sha}^{commit}" 2>/dev/null; then
+  echo "::warning::Base commit ${base_sha} is not reachable; treating every Dockerfile as changed" >&2
+  printf '%s\n' "$@"
+  exit 0
+fi
 
 work=$(mktemp -d)
 cleanup() {
