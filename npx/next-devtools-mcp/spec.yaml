@@ -2,7 +2,7 @@
 # Connects coding agents to a running Next.js 16+ dev server (runtime errors, routes, logs)
 # Package: https://www.npmjs.com/package/next-devtools-mcp
 # Repository: https://github.com/vercel/next-devtools-mcp
-# Will build as: ghcr.io/stacklok/dockyard/npx/next-devtools-mcp:0.4.0
+# Will build as: ghcr.io/stacklok/dockyard/npx/next-devtools-mcp:0.4.2
 
 metadata:
   name: next-devtools-mcp
@@ -14,15 +14,22 @@ spec:
   version: "0.4.2"
   overrides:
     - package: "@modelcontextprotocol/sdk"
-      version: "1.26.0"
+      version: "1.32.2"
       reason: |
-        next-devtools-mcp exact-pins @modelcontextprotocol/sdk 1.25.2, which is inside
-        the GHSA-345p-7cg4-v4c7 range (>=1.10.0,<=1.25.3; HIGH, cross-client data leak).
-        Fixed in 1.26.0. Same-major bump, no API break.
+        next-devtools-mcp exact-pins @modelcontextprotocol/sdk 1.25.2 (still true in
+        v0.4.2), which is affected by several HIGH advisories:
+        - GHSA-345p-7cg4-v4c7 (>=1.10.0,<=1.25.3; cross-client data leak)
+        - GHSA-f897-62hf-6gxq (>=1.10.0,<1.30.1; unbounded request body/batch size)
+        - GHSA-6qxp-vccf-f47h (>=1.12.0,<1.31.0; OAuth credentials sent to an
+          authorization server chosen by the MCP server)
+        - GHSA-46jr-4wx8-v453 (>=1.3.0,<1.32.0; memory exhaustion during validation)
+        - GHSA-22jm-h49p-29qw (>=1.24.0,<1.32.0; tasks not tied to their session)
+        1.32.2 is the latest 1.x release and is outside all of these ranges.
+        Same-major bump.
 
 provenance:
   repository_uri: "https://github.com/vercel/next-devtools-mcp"
-  repository_ref: "refs/tags/v0.4.0"
+  repository_ref: "refs/tags/v0.4.2"
 
 security:
   allowed_issues:
