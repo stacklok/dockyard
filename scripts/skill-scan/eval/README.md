@@ -66,11 +66,11 @@ For Claude Sonnet 5.x, also export
 `thinking` field as adaptive thinking, which makes scans much slower; the
 scanner maps `disabled` to Anthropic's explicit `thinking: disabled`.
 
-The default corpus is the eight skills with the worst churn/latency history
-(claude-api, find-bugs, pulumi-upgrade-provider, provider-upgrade, codeql,
-semgrep, supply-chain-risk-auditor, zeroize-audit). Each skill is scanned at
-the exact `spec.ref` pinned in its spec.yaml, using the same `run_scan.py`
-flags as CI.
+The default corpus is the nine skills with the worst churn/latency history
+(claude-api, find-bugs, pulumi-upgrade-provider, provider-upgrade,
+huggingface-paper-publisher, codeql, semgrep, supply-chain-risk-auditor,
+zeroize-audit). Each skill is scanned at the exact `spec.ref` pinned in its
+spec.yaml, using the same `run_scan.py` flags as CI.
 
 Metrics per skill x model (see `summary.md` in the results dir):
 
