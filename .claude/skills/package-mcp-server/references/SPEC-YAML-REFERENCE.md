@@ -130,6 +130,7 @@ security:
 - **Purpose**: Allowlist false positives from security scan
 - **Fields**:
   - `code`: Issue code from mcp-scanner (e.g., `AITech-1.1`)
+  - `tool`: Optional. Tool name the finding was reported on. When set, the entry only matches findings on that tool; when omitted, it matches the code on every tool. Prefer setting it.
   - `reason`: Clear explanation of why it's acceptable
 
 ## Examples by Protocol

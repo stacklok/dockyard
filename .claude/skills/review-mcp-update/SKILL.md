@@ -138,6 +138,7 @@ If the PR adds or modifies `security.allowed_issues`:
 
 1. **Verify each allowlist entry has:**
    - A specific issue code (AITech-1.1, AITech-8.2, AITech-9.1, AITech-12.1, etc.)
+   - A `tool` scope when the finding is specific to one tool (entries without `tool` apply to every tool on the server)
    - A clear, justified reason explaining why it's acceptable
 
 2. **Common acceptable allowlist reasons:**
