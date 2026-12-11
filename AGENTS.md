@@ -104,8 +104,14 @@ Full policy: [docs/skill-versioning.md](docs/skill-versioning.md).
   (skills) or the spec types in `cmd/dockhand/main.go` (MCP servers) for the
   fields that are actually validated before inventing new ones.
 - **CI workflow gotcha**: `build-skills.yml` only rebuilds *changed* skills
-  on a normal push/PR, but rebuilds *all* ~160 skills when `cmd/dockhand/`,
-  `internal/skills/`, or a `stacklok/toolhive` bump in `go.mod`/`go.sum`
-  changes — because those are the inputs that can alter every built
-  artifact. Keep that in mind before touching those paths on a whim; it
-  fans out into a large CI run.
+  on a normal push/PR, but rebuilds *all* ~200 skills when `cmd/dockhand/`
+  or `internal/skills/` changes, because those are the inputs that can
+  alter every built artifact. `build-containers.yml` does the same for
+  `cmd/dockhand/`. Keep that in mind before touching those paths on a
+  whim; it fans out into a large CI run. A `go.mod`/`go.sum` change (such
+  as a toolhive bump) only rebuilds what it actually affects: containers
+  whose generated Dockerfile differs (`scripts/ci/changed-dockerfiles.sh`),
+  and all skills only if the OCI packager changed
+  (`scripts/ci/skill-packager-changed.sh`). On PRs, `check-skills.yml`
+  still validates every skill's SKILL.md, but in a single job rather than
+  a matrix.

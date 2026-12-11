@@ -10,6 +10,7 @@ on:
       - 'cmd/dockhand/**'
       - 'scripts/mcp-scan/**'
       - 'scripts/override-check/**'
+      - 'scripts/ci/changed-dockerfiles.sh'
       - '.github/workflows/build-containers.yml'
       - '.github/workflows/mcp-scan-report.yml'
       - 'go.mod'
@@ -23,6 +24,7 @@ on:
       - 'cmd/dockhand/**'
       - 'scripts/mcp-scan/**'
       - 'scripts/override-check/**'
+      - 'scripts/ci/changed-dockerfiles.sh'
       - '.github/workflows/build-containers.yml'
       - '.github/workflows/mcp-scan-report.yml'
       - 'go.mod'
@@ -64,33 +66,73 @@ jobs:
           fetch-depth: 0  # Need full history for change detection
           persist-credentials: false
 
+      # A go.mod/go.sum change (typically a toolhive bump) can change the
+      # Dockerfile dockhand generates, but usually doesn't. Find the base
+      # commit so the next steps can render every Dockerfile with both
+      # binaries and rebuild only the ones that differ. The comparison also
+      # runs when its script changed, so edits to it get exercised.
+      - name: Detect Go dependency changes
+        id: deps
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          base_sha=""
+          if [ "$EVENT_NAME" == "pull_request" ]; then
+            base_sha=$(git merge-base "origin/${BASE_REF}" HEAD)
+          elif [ "$EVENT_NAME" == "push" ]; then
+            base_sha=$(git rev-parse HEAD~1)
+          fi
+          compare=false
+          if [ -n "$base_sha" ] && [ -n "$(git diff --name-only "$base_sha" HEAD -- go.mod go.sum scripts/ci/changed-dockerfiles.sh)" ]; then
+            compare=true
+          fi
+          echo "base-sha=$base_sha" >> "$GITHUB_OUTPUT"
+          echo "compare=$compare" >> "$GITHUB_OUTPUT"
+          echo "Base: ${base_sha:-none}, compare Dockerfiles: $compare"
+
+      - name: Set up Go
+        if: steps.deps.outputs.compare == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: 'go.mod'
+
       - name: Find configuration files to build
         id: find-configs
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ steps.deps.outputs.base-sha }}
+          COMPARE: ${{ steps.deps.outputs.compare }}
         run: |
           # Find all spec.yaml files in protocol directories
           all_configs=$(find npx uvx go -name "spec.yaml" -type f 2>/dev/null | sort)
 
           # Decide whether a change to core build inputs warrants rebuilding
           # every container. dockhand source always triggers a full rebuild
-          # (it generates the Dockerfiles). go.mod/go.sum only count when the
-          # toolhive modules changed — they drive Dockerfile generation, so a
-          # bump there can alter every image. Unrelated dependency bumps must
-          # not rebuild everything and flood GHCR.
-          # Args: $1 = git diff range, $2 = newline-separated changed files.
+          # (it generates the Dockerfiles). go.mod/go.sum changes are handled
+          # separately below by comparing generated Dockerfiles, since most
+          # toolhive bumps don't change them and rebuilding everything
+          # floods GHCR.
+          # Args: $1 = newline-separated changed files.
           core_rebuild_needed() {
-            local range="$1" changed="$2"
-            if echo "$changed" | grep -qE "(cmd/dockhand/)"; then
-              return 0
+            echo "$1" | grep -qE "(cmd/dockhand/)"
+          }
+
+          # Adds every config whose generated Dockerfile differs between the
+          # dockhand built at BASE_SHA and the one built from HEAD to
+          # configs_to_build. Call it directly, not inside $(...): errexit
+          # does not apply in command substitutions, and a failed comparison
+          # must fail the job rather than silently select nothing.
+          add_changed_dockerfiles() {
+            local changed
+            if [ "$COMPARE" != "true" ]; then
+              return
             fi
-            if echo "$changed" | grep -qE "^go\.(mod|sum)$"; then
-              if git diff "$range" -- go.mod go.sum | grep -qE '^[+-].*stacklok/toolhive'; then
-                return 0
-              fi
-            fi
-            return 1
+            echo "Comparing generated Dockerfiles against ${BASE_SHA}"
+            # shellcheck disable=SC2086 # all_configs is a newline-separated list of paths
+            changed=$(scripts/ci/changed-dockerfiles.sh "$BASE_SHA" $all_configs)
+            configs_to_build=$(printf '%s\n%s\n' "$configs_to_build" "$changed" | { grep -v '^$' || true; } | sort -u)
           }
 
           # Smoke mode: set when the only relevant change is to this workflow
@@ -120,9 +162,11 @@ jobs:
 
             # If core build inputs changed, rebuild all containers but only
             # scan the spec.yaml files that actually changed.
-            if core_rebuild_needed "$diff_range" "$changed_files"; then
+            if core_rebuild_needed "$changed_files"; then
               echo "Core build inputs changed - rebuilding all containers (scanning only changed specs)"
               configs_to_build="$all_configs"
+            else
+              add_changed_dockerfiles
             fi
           else
             # For pushes to main, build configs that changed in this push
@@ -142,9 +186,11 @@ jobs:
 
             # If core build inputs changed, rebuild all containers but only
             # scan the spec.yaml files that actually changed.
-            if core_rebuild_needed "$diff_range" "$changed_files"; then
+            if core_rebuild_needed "$changed_files"; then
               echo "Core build inputs changed - rebuilding all containers (scanning only changed specs)"
               configs_to_build="$all_configs"
+            else
+              add_changed_dockerfiles
             fi
           fi
 
@@ -487,7 +533,7 @@ jobs:
     timeout-minutes: 60
     # `!cancelled()` disables the implicit success() gate on `needs` so this
     # job still runs when mcp-security-scan was skipped (e.g. a toolhive bump
-    # that rebuilds every container but changes no spec, so nothing needs
+    # that rebuilds containers but changes no spec, so nothing needs
     # re-scanning). Without it, a skipped scan silently skipped the whole
     # build. The security gate is preserved per-cell by the `Pre-flight scan
     # gate` step below, which reads scan-summary.json from the artifact
@@ -603,7 +649,7 @@ jobs:
       # - If this server was in scan-configs, require a fresh scan-summary.json
       #   with status in {passed, warning}. Anything else fails the cell.
       # - If it was NOT in scan-configs (e.g. a toolhive bump that rebuilds
-      #   everything but re-scans nothing), proceed on prior trust: the
+      #   containers but re-scans nothing), proceed on prior trust: the
       #   previous run on main must have been clean for this pinned version.
       - name: Pre-flight scan gate
         env:
@@ -741,7 +787,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           # Prior-trust path: this server was not in scan-configs for this run
-          # (e.g. a toolhive bump that rebuilds everything but re-scans no
+          # (e.g. a toolhive bump that rebuilds containers but re-scans no
           # specs). The previous SCAI attestation on the registry remains
           # authoritative; skipping here is safe and intentional.
           if [ ! -f /tmp/scan-results/scan-summary.json ]; then
