@@ -9,9 +9,9 @@ metadata:
 
 spec:
   repository: "https://github.com/weaviate/agent-skills"
-  ref: "85ce1de6659e1b865b71593137a8b3a26137b04b"  # main as of 2026-04-01
+  ref: "469d94e85d5df8e8dfdcafe6ec3a896b0debe8e1"  # main as of 2026-04-01
   path: "skills/weaviate-cookbooks"
-  version: "0.1.4"
+  version: "0.1.5"
 
 provenance:
   repository_uri: "https://github.com/weaviate/agent-skills"
