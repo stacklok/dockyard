@@ -46,8 +46,10 @@ def _parse_allowed_issues(entries, default_reason, source):
     for issue in entries or []:
         if not isinstance(issue, dict) or 'code' not in issue:
             continue
+        # Decide by key presence, not value: `tool:` with no value loads as
+        # None and must be rejected, not read as "no tool" (server-wide).
         tool = issue.get('tool')
-        if tool is not None and (not isinstance(tool, str) or not tool.strip()):
+        if 'tool' in issue and (not isinstance(tool, str) or not tool.strip()):
             print(
                 f"Warning: Ignoring allowed_issues entry for {issue['code']} in {source}: "
                 f"'tool' must be a non-empty string (got {tool!r})",
@@ -56,7 +58,7 @@ def _parse_allowed_issues(entries, default_reason, source):
             continue
         parsed.append({
             'code': issue['code'],
-            'tool': tool.strip() if tool is not None else None,
+            'tool': tool.strip() if 'tool' in issue else None,
             'reason': issue.get('reason', default_reason),
         })
     return parsed

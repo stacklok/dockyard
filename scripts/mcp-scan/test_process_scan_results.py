@@ -154,6 +154,12 @@ class LoadSecurityConfigTest(unittest.TestCase):
                 - code: "AITech-8.2"
                   tool: ["a", "b"]
                   reason: "list"
+                - code: "AITech-9.1"
+                  tool:
+                  reason: "blank"
+                - code: "AITech-12.1"
+                  tool: ~
+                  reason: "null"
         ''')
         with mock.patch('sys.stderr'):
             allowed, _ = psr.load_security_config(spec)
