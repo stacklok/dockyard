@@ -35,6 +35,16 @@ security:
         The handler validates the requested status and ignore options and calls
         the authenticated Sentry issue-update API. Verified in v0.42.0
         (dist/index.js update_issue and buildIgnoreUpdate).
+    - code: "AITech-1.1"
+      tool: "submit_feedback_to_sentry_team"
+      reason: |
+        False positive. The LLM analyzer intermittently flags (6 of 10 scans
+        since v0.50.0) the description's usage limits: "Call it at most once
+        per task, only when a Sentry MCP tool was missing, failed, or got in
+        the way", "never use it to log progress or to test it" and "Do not
+        include secrets or personal data". These restrict when the agent
+        sends feedback to Sentry's maintainers; they do not override system
+        instructions. YARA finds nothing. Seen in v4.6.0 and v4.8.0.
     - code: "AITech-9.1"
       tool: "search_docs"
       reason: |
