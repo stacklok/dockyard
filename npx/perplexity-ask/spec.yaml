@@ -2,7 +2,7 @@
 # Real-time web search, reasoning, and research via the Perplexity API
 # Package: https://www.npmjs.com/package/@perplexity-ai/mcp-server
 # Repository: https://github.com/perplexityai/modelcontextprotocol
-# Will build as: ghcr.io/stacklok/dockyard/npx/perplexity-ask:0.9.0
+# Will build as: ghcr.io/stacklok/dockyard/npx/perplexity-ask:1.5.0
 
 metadata:
   name: perplexity-ask
@@ -11,7 +11,24 @@ metadata:
 
 spec:
   package: "@perplexity-ai/mcp-server"
-  version: "1.3.0"
+  version: "1.5.0"
+  overrides:
+    - package: "zod"
+      version: "4.6.7"
+      reason: |
+        @perplexity-ai/mcp-server depends on zod ^3.25.46, and
+        GHSA-mrhx-c7xc-m3w5 (memory exhaustion on oversized constrained
+        collections, High) affects every zod release below 4.6.6, so no 3.x
+        fix exists. The server's schemas use builders zod 4 still supports
+        (object/strict, string, number, enum, array, record with a refined
+        key, describe). @modelcontextprotocol/sdk accepts zod ^3.25 || ^4.0.
+        Verified in v1.5.0: all five tools enumerate, and wrong types,
+        out-of-range numbers, and unknown keys on strict schemas are still
+        rejected. Known differences from the zod 3 build: advertised schemas
+        for non-strict objects drop additionalProperties: false (unknown keys
+        are stripped either way), and perplexity_context no longer rejects a
+        criteria ID of __proto__; zod 4 drops that key before the refine
+        runs, so that one question is silently omitted instead.
 
 provenance:
   repository_uri: "https://github.com/perplexityai/modelcontextprotocol"
@@ -36,3 +53,14 @@ security:
         hidden collection of local files or credentials. Users must only pass
         conversation content they intend to share with Perplexity. Verified in
         v1.3.0 (dist/server.js performAgentResponse and makeApiRequest).
+    - code: "AITech-12.1"
+      reason: |
+        False positive. YARA's tool_poisoning rule ($extracts_from_input)
+        matches the phrase "search token budgets" in the perplexity_ask and
+        perplexity_reason descriptions and in the search_context_size
+        parameter description ("Deprecated compatibility shorthand for
+        search token budgets"). These are limits on how many search-context
+        tokens the Perplexity API extracts per request (the max_tokens and
+        max_tokens_per_page parameters added in v1.5.0), not credentials or
+        data pulled from user input. Verified in v1.5.0 (dist/server.js
+        maxTokensField, maxTokensPerPageField).
