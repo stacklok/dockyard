@@ -161,7 +161,8 @@ The LLM analyzer provides semantic analysis to reduce false positives:
 ```bash
 export MCP_SCANNER_ENABLE_LLM=true
 export MCP_SCANNER_LLM_API_KEY="$(cat ~/path/to/api-key)"  # OpenAI, Anthropic, etc.
-export MCP_SCANNER_LLM_MODEL=claude-sonnet-4-20250514      # or gpt-4o, etc.
+export MCP_SCANNER_LLM_MODEL=anthropic/claude-sonnet-5     # matches CI
+export MCP_SCANNER_DEFAULT_LLM_MAX_TOKENS=4000              # headroom for Sonnet 5 thinking
 
 mcp-scanner --analyzers yara,llm --format raw stdio \
   --stdio-command npx --stdio-arg "@package/name@version"

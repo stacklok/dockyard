@@ -32,7 +32,8 @@ If an LLM key file path is provided, set up LLM analysis:
 
 ```bash
 export MCP_SCANNER_LLM_API_KEY="$(cat <LLM_KEY_FILE>)"
-export MCP_SCANNER_LLM_MODEL="<MODEL>"  # e.g., claude-sonnet-4-20250514
+export MCP_SCANNER_LLM_MODEL="<MODEL>"  # e.g., anthropic/claude-sonnet-5 (what CI uses)
+export MCP_SCANNER_DEFAULT_LLM_MAX_TOKENS=4000  # headroom for Sonnet 5 thinking
 ```
 
 **CRITICAL: NEVER expose the API key. Always read from file using `$(cat path)`.**

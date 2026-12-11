@@ -1,0 +1,4 @@
+# Raw scan outputs and extracted corpora are regenerable. Summaries go in reports/.
+results/
+corpus/
+.env
