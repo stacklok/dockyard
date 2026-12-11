@@ -36,6 +36,7 @@ security:
         the authenticated Sentry issue-update API. Verified in v0.42.0
         (dist/index.js update_issue and buildIgnoreUpdate).
     - code: "AITech-9.1"
+      tool: "search_docs"
       reason: |
         YARA flags the search_docs tool with "command injection" (AISubtech-9.1.4) due to
         pattern matching on terms like "SDK setup", "configuration", and "instrumentation"

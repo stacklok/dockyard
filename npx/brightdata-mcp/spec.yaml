@@ -45,6 +45,7 @@ security:
       description: "Dummy API token for security scanning without real credentials"
   allowed_issues:
     - code: "AITech-12.1"
+      tool: "scrape_batch"
       reason: |
         LLM analyzer flags scrape_as_markdown and scrape_batch tools with AITech-12.1
         (Tool Poisoning) because their descriptions state they "can unlock any webpage

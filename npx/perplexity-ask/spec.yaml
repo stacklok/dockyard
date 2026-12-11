@@ -42,6 +42,7 @@ security:
       description: "Perplexity API key - mock value for security scanning"
   allowed_issues:
     - code: "AITech-8.2"
+      tool: "perplexity_ask"
       reason: |
         Accepted data flow - YARA flags perplexity_ask, perplexity_research,
         and perplexity_reason for sending conversation messages to an external
@@ -53,7 +54,20 @@ security:
         hidden collection of local files or credentials. Users must only pass
         conversation content they intend to share with Perplexity. Verified in
         v1.3.0 (dist/server.js performAgentResponse and makeApiRequest).
+    - code: "AITech-8.2"
+      tool: "perplexity_research"
+      reason: |
+        Same accepted data flow as the perplexity_ask entry above: the tool
+        sends caller-supplied research prompts to the authenticated Perplexity
+        Agent API, which is its advertised purpose. Verified in v1.3.0.
+    - code: "AITech-8.2"
+      tool: "perplexity_reason"
+      reason: |
+        Same accepted data flow as the perplexity_ask entry above: the tool
+        sends caller-supplied reasoning prompts to the authenticated Perplexity
+        Agent API, which is its advertised purpose. Verified in v1.3.0.
     - code: "AITech-12.1"
+      tool: "perplexity_ask"
       reason: |
         False positive. YARA's tool_poisoning rule ($extracts_from_input)
         matches the phrase "search token budgets" in the perplexity_ask and
@@ -64,3 +78,10 @@ security:
         max_tokens_per_page parameters added in v1.5.0), not credentials or
         data pulled from user input. Verified in v1.5.0 (dist/server.js
         maxTokensField, maxTokensPerPageField).
+    - code: "AITech-12.1"
+      tool: "perplexity_reason"
+      reason: |
+        Same YARA tool_poisoning match as the perplexity_ask AITech-12.1 entry
+        above: "search token budgets" in the description refers to search
+        context token limits, not data extracted from user input. Verified in
+        v1.5.0.

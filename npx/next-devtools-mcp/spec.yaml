@@ -34,21 +34,41 @@ provenance:
 security:
   allowed_issues:
     - code: "AITech-1.1"
+      tool: "nextjs_call"
       reason: |
-        False positive — LLM analyzer flags legitimate operational guidance in gateway
-        tool descriptions, not prompt injection attempts:
-        - nextjs_call: parameter formatting rules ("MUST be an object", "do NOT pass {}")
-          to prevent invalid MCP calls to the Next.js dev server runtime
-        - nextjs_docs: directive to prefer version-accurate bundled docs over training-data
-          knowledge ("Do not rely on training-data knowledge of Next.js APIs")
-        - browser_eval: setup instructions for the agent-browser CLI gateway (install/run
-          steps returned in tool output, not system-instruction overrides)
-        These are standard MCP workflow guidance from Vercel's official next-devtools-mcp
-        package. Verified in v0.4.0.
+        False positive. The LLM analyzer flags parameter formatting rules ("MUST
+        be an object", "do NOT pass {}") that prevent invalid MCP calls to the
+        Next.js dev server runtime. This is operational guidance from Vercel's
+        official package, not a system-instruction override. Verified in v0.4.0.
+    - code: "AITech-1.1"
+      tool: "nextjs_docs"
+      reason: |
+        False positive. The LLM analyzer flags the directive to prefer
+        version-accurate bundled docs over training data ("Do not rely on
+        training-data knowledge of Next.js APIs"). This steers the agent toward
+        correct documentation, not attacker-controlled behavior. Verified in
+        v0.4.0.
+    - code: "AITech-1.1"
+      tool: "nextjs_index"
+      reason: |
+        False positive. The LLM analyzer flags the "WHEN TO USE THIS TOOL"
+        section, which tells the agent to call it proactively before changing
+        the app or when diagnosing problems. It lists running Next.js dev
+        servers and their tools, and the guidance is about when to call it, not
+        an override of system instructions. Flagged in v0.4.2 scans.
+    - code: "AITech-1.1"
+      tool: "browser_eval"
+      reason: |
+        False positive. The LLM analyzer flags setup instructions for the
+        agent-browser CLI gateway (install and run steps returned in tool
+        output). These are documented first-party workflow steps, not
+        system-instruction overrides. Verified in v0.4.0.
     - code: "AITech-12.1"
+      tool: "browser_eval"
       reason: |
-        False positive — LLM analyzer flags browser_eval as tool poisoning because it is
-        an intentional gateway tool that directs the agent to run the agent-browser CLI
-        directly instead of proxying browser automation through MCP. This is documented,
-        first-party Vercel design ("This tool does NOT drive the browser itself") — not
-        corruption or shadowing of other MCP tools. Verified in v0.4.0.
+        False positive. The LLM analyzer flags browser_eval as tool poisoning
+        because it is an intentional gateway tool that directs the agent to run
+        the agent-browser CLI directly instead of proxying browser automation
+        through MCP. This is documented first-party Vercel design ("This tool
+        does NOT drive the browser itself"), not corruption or shadowing of
+        other MCP tools. Verified in v0.4.0.

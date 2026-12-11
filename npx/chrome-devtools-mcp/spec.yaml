@@ -20,6 +20,7 @@ provenance:
 security:
   allowed_issues:
     - code: "AITech-1.1"
+      tool: "evaluate_script"
       reason: "False positive - the evaluate_script tool allows JavaScript evaluation in browser pages which is core DevTools debugging functionality. The LLM analyzer flags this as prompt injection but it is legitimate browser automation capability, not malicious instruction manipulation. YARA did not flag this tool."
     - code: "AITech-12.1"
       reason: "Tool documentation contains legitimate browser automation instructions (e.g., selector syntax, DOM operations, DevTools Protocol commands) that may resemble prompt injection patterns but are necessary for proper browser control and debugging functionality"
