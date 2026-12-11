@@ -125,6 +125,10 @@ The Cisco mcp-scanner uses the AITech taxonomy for categorizing security issues:
 | **AITech-9.1** | System Manipulation | Destructive flow - destructive operations + untrusted content |
 | **AITech-12.1** | Tool Exploitation | Tool poisoning or exploitation patterns |
 
+### LLM Analysis Failures
+
+mcp-scanner reports a tool as `SAFE` when its LLM analysis fails (provider error, empty or refused completion), with a summary of "LLM analysis did not complete for <tool>". `process_scan_results.py` turns these into blocking `LLM_ANALYSIS_INCOMPLETE` issues, one per failure reason, so an outage or a model refusal can't pass the gate. They bypass the allowlist. A tool with no LLM result at all also counts as a failure when the scan requested the `llm` analyzer.
+
 ### Prefix Matching
 
 The allowlist supports prefix matching:

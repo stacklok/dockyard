@@ -18,6 +18,16 @@ GLOBAL_CONFIG_FILE = os.path.join(os.path.dirname(__file__), 'global_allowed_iss
 SEVERITY_RANK = {"INFO": 0, "LOW": 1, "MEDIUM": 2, "HIGH": 3, "CRITICAL": 4}
 DEFAULT_BLOCK_SEVERITY = "HIGH"
 
+# mcp-scanner reports every LLM analyzer failure (provider errors, empty or
+# refused completions, coverage limits) through one infrastructure finding
+# whose summary reads "LLM analysis did not complete for <tool>: <reason>".
+# The raw output then shows the tool's llm_analyzer as SAFE, so without this
+# check a refusal or an outage passes the gate.
+LLM_INCOMPLETE_MARKER = "analysis did not complete for "
+LLM_INCOMPLETE_CODE = "LLM_ANALYSIS_INCOMPLETE"
+LLM_EMPTY_RESPONSE = "Empty response from LLM"
+MAX_LISTED_TOOLS = 10
+
 
 def _block_severity_threshold():
     raw = os.environ.get("MCP_SCANNER_BLOCK_SEVERITY", DEFAULT_BLOCK_SEVERITY)
@@ -167,6 +177,66 @@ def is_issue_allowed(aitech, aisubtech, allowed_issues, tool_name=None):
     return False, None
 
 
+def _llm_failure_reason(item, llm_requested):
+    """Return why the LLM analyzer has no verdict for this item, or None."""
+    llm = (item.get('findings') or {}).get('llm_analyzer')
+    if not isinstance(llm, dict):
+        return "no LLM analyzer result" if llm_requested else None
+    summary = llm.get('threat_summary') or ''
+    if LLM_INCOMPLETE_MARKER not in summary:
+        return None
+    _, _, reason = summary.partition(LLM_INCOMPLETE_MARKER)
+    _, sep, reason = reason.partition(': ')
+    return reason.strip() if sep and reason.strip() else "unknown error"
+
+
+def llm_analysis_failures(scan_results, llm_requested):
+    """
+    Build blocking issues for tools the LLM analyzer could not judge.
+
+    These are deliberately not allowlistable: an allowlist entry accepts a
+    reviewed finding, and here there is nothing to review. Tools are grouped
+    by failure reason so an outage produces one issue, not one per tool.
+    """
+    by_reason = {}
+    for item in scan_results:
+        if not isinstance(item, dict):
+            continue
+        reason = _llm_failure_reason(item, llm_requested)
+        if reason:
+            by_reason.setdefault(reason, []).append(item.get('tool_name', 'unknown'))
+
+    issues = []
+    for reason, tools in by_reason.items():
+        listed = ', '.join(tools[:MAX_LISTED_TOOLS])
+        if len(tools) > MAX_LISTED_TOOLS:
+            listed += f", and {len(tools) - MAX_LISTED_TOOLS} more"
+        if LLM_EMPTY_RESPONSE in reason:
+            advice = (
+                "The model returned no analysis, which usually means it refused "
+                "to process the tool metadata. Treat these tools as suspect and "
+                "review them by hand."
+            )
+        else:
+            advice = (
+                "Rerun the scan. If it keeps failing, check the LLM API key, "
+                "model name, and provider status."
+            )
+        issues.append({
+            'code': LLM_INCOMPLETE_CODE,
+            'severity': 'UNKNOWN',
+            'category': 'SCANNER ERROR',
+            'message': (
+                f"LLM analysis did not complete for {len(tools)} tool(s) "
+                f"({reason}): {listed}. {advice}"
+            ),
+            'tool_name': tools[0] if len(tools) == 1 else None,
+            'tools': tools,
+            'analyzer': 'llm_analyzer',
+        })
+    return issues
+
+
 def process_cisco_scan_results(scan_data, allowed_issues):
     """
     Process Cisco AI Defense mcp-scanner output format.
@@ -288,6 +358,8 @@ def process_cisco_scan_results(scan_data, allowed_issues):
                     blocking_issues.append(issue_detail)
                 else:
                     warning_issues.append(issue_detail)
+
+    blocking_issues.extend(llm_analysis_failures(scan_results, 'llm' in analyzers))
 
     return tools_scanned, blocking_issues, warning_issues, allowed_issues_found, analyzers
 
