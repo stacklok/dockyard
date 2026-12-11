@@ -2,8 +2,8 @@
 
 Benchmarks candidate LLM models for the skill-security-scan pipeline
 (context: issue #904, PR #855). The current production model is set via the
-`SKILL_SCANNER_LLM_MODEL` repo variable (`openai/gpt-5.6-terra` as of
-October 2026; the Leg 1 model matrix below predates that).
+`SKILL_SCANNER_LLM_MODEL` repo variable (`openai/gpt-6.1-terra` as of
+December 2026; the Leg 1 model matrix below predates that).
 
 ## Why
 
@@ -96,7 +96,7 @@ git clone --branch 2.2.0 --depth 1 \
 
 python3 scripts/skill-scan/eval/bench_recall.py \
   --scanner-source scripts/skill-scan/eval/results/recall-source-2.2.0 \
-  --models anthropic/claude-sonnet-5-5 openai/gpt-5.6-terra \
+  --models openai/gpt-6.1-terra openai/gpt-6.2-sol \
   --runs 3
 ```
 
@@ -128,7 +128,8 @@ and safe decisions; severity/category differences should then be reviewed.
 
 ## Decision criteria
 
-Prefer the cheapest/fastest model that, relative to `claude-sonnet-4-6`:
+Prefer the cheapest/fastest model that, relative to the current production
+model:
 
 - preserves malicious/safe fixture-level decisions on the recall corpus,
 - has acceptable LLM stability and operational blocking churn,
@@ -145,6 +146,8 @@ real execution boundary, or fewer blockers because it misses one.
   records the initial Sonnet 4.6 versus GPT-5.6 Terra shootout.
 - [`reports/2026-10-06-quiet-policy-recall.md`](reports/2026-10-06-quiet-policy-recall.md)
   compares the meta-analyzer + ATR gate with `quiet` and `balanced` (#1047).
+- [`reports/2026-12-11-gpt-6.1-terra-recall.md`](reports/2026-12-11-gpt-6.1-terra-recall.md)
+  moves production from GPT-5.6 Terra to GPT-6.1 Terra on scanner 2.3.3.
 
 Orthogonal knobs worth testing in the same harness (both from #904):
 

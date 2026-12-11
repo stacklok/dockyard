@@ -8,7 +8,7 @@ same analyzers, rule packs, and policy as CI.
 Usage:
   python3 scripts/skill-scan/eval/bench_recall.py \
     --scanner-source /path/to/skill-scanner \
-    --models anthropic/claude-sonnet-5-5 openai/gpt-5.6-terra \
+    --models openai/gpt-6.1-terra openai/gpt-6.2-sol \
     --runs 3
 
 Use --runner to score a different copy of run_scan.py (for example main's,
@@ -137,7 +137,7 @@ def main() -> None:
     parser.add_argument(
         "--models",
         nargs="+",
-        default=["anthropic/claude-sonnet-5-5", "openai/gpt-5.6-terra"],
+        default=["openai/gpt-6.1-terra"],  # production baseline
     )
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--key-file", nargs="+", default=[])
