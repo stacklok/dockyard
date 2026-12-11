@@ -84,10 +84,16 @@ jobs:
           done
 
           # A go.mod/go.sum change rebuilds every skill only when it changes
-          # the OCI packager's source; see scripts/ci/skill-packager-changed.sh.
+          # the OCI packager's source or the toolhive code that parses and
+          # validates SKILL.md; see scripts/ci/skill-packager-changed.sh. The
+          # parsing code can't change artifact bytes, but a stricter parser
+          # can reject an existing skill, and this check never publishes, so
+          # it validates every skill in that case too.
           packager_changed=unchanged
           if [ "$GO_DEPS_CHANGED" == "true" ]; then
-            packager_changed=$(scripts/ci/skill-packager-changed.sh "$BASE_SHA")
+            packager_changed=$(scripts/ci/skill-packager-changed.sh "$BASE_SHA" \
+              github.com/stacklok/toolhive-core/oci/skills \
+              github.com/stacklok/toolhive/pkg/skills)
           fi
 
           if grep -qE '^(cmd/dockhand/|internal/skills/)' <<<"$changed_files" \
@@ -143,7 +149,7 @@ jobs:
           name: dockhand
           path: dockhand
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 30
 
   validate-skills:
     needs: [discover-skill-configs, build-dockhand]

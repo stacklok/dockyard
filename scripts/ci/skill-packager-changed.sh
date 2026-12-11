@@ -3,7 +3,11 @@
 # skill OCI packager and its dependencies differs between BASE_SHA and the
 # working tree.
 #
-# Usage: scripts/ci/skill-packager-changed.sh BASE_SHA
+# Usage: scripts/ci/skill-packager-changed.sh BASE_SHA [PKG...]
+#
+# With no PKG arguments the fingerprint covers the packager only. Callers that
+# also need to notice changes that can reject a skill (SKILL.md parsing and
+# name validation) pass those packages as well; see check-skills.yml.
 #
 # Used by build-skills.yml and check-skills.yml when a toolhive dependency
 # bump would otherwise rebuild every skill. The packager is reproducible (it
@@ -26,12 +30,16 @@ set -euo pipefail
 
 PACKAGER_PKGS=(github.com/stacklok/toolhive-core/oci/skills)
 
-if [ "$#" -ne 1 ]; then
-  echo "usage: $0 BASE_SHA" >&2
+if [ "$#" -lt 1 ]; then
+  echo "usage: $0 BASE_SHA [PKG...]" >&2
   exit 2
 fi
 
 base_sha="$1"
+shift
+if [ "$#" -gt 0 ]; then
+  PACKAGER_PKGS=("$@")
+fi
 
 work=$(mktemp -d)
 cleanup() {

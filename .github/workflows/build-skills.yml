@@ -191,7 +191,7 @@ jobs:
           name: dockhand
           path: dockhand
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 30
 
   validate-skills:
     needs: [discover-skill-configs, build-dockhand]
