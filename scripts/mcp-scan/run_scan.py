@@ -172,7 +172,15 @@ def main():
         if result.stderr:
             print(result.stderr, file=sys.stderr)
         sys.exit(result.returncode)
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as e:
+        # Pass on what the scanner logged before it was killed: it records
+        # LLM refusals there, which process_scan_results.py reports. The
+        # captured output is bytes even with text=True.
+        partial = e.stderr or ""
+        if isinstance(partial, bytes):
+            partial = partial.decode("utf-8", errors="replace")
+        if partial:
+            print(partial, file=sys.stderr)
         print("Error running mcp-scanner: scan timed out after 300 seconds", file=sys.stderr)
         sys.exit(1)
     except Exception as e:

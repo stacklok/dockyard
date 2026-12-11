@@ -127,7 +127,12 @@ The Cisco mcp-scanner uses the AITech taxonomy for categorizing security issues:
 
 ### LLM Analysis Failures
 
-mcp-scanner reports a tool as `SAFE` when its LLM analysis fails (provider error, empty or refused completion), with a summary of "LLM analysis did not complete for <tool>". `process_scan_results.py` turns these into blocking `LLM_ANALYSIS_INCOMPLETE` issues, one per failure reason, so an outage or a model refusal can't pass the gate. They bypass the allowlist. A tool with no LLM result at all also counts as a failure when the scan requested the `llm` analyzer.
+mcp-scanner reports a tool as `SAFE` when its LLM analysis fails (provider error, empty or refused completion), with a summary of "LLM analysis did not complete for <tool>". `process_scan_results.py` turns these into blocking issues so an outage or a model refusal can't pass the gate:
+
+- `LLM_REFUSED`: the model refused to analyze the tool. Refusals only appear in the scanner's stderr, so pass `run_scan.py`'s stderr as the fourth argument to `process_scan_results.py`, as CI does. Each refused tool gets its own issue. Models refuse metadata that reads as malicious, so review the tool by hand. If it's legitimate, allowlist it with a `tool`-scoped `LLM_REFUSED` entry. Entries without `tool` are ignored with a warning.
+- `LLM_ANALYSIS_INCOMPLETE`: any other failure, such as a provider error, a bad API key, or an unparseable response, grouped by reason. These can't be allowlisted. Rerun the scan. A tool with no LLM result at all also counts, when the scan requested the `llm` analyzer.
+
+If the scan times out, the error names the tools the model refused before the timeout. The scanner retries each refusal, so a server with many refused tools can run past the 300-second limit.
 
 ### Prefix Matching
 

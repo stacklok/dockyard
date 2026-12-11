@@ -124,7 +124,8 @@ jobs:
 
                     if (summary.blocking_issues) {
                       summary.blocking_issues.forEach(vuln => {
-                        comment += `- **[${vuln.code}]** ${vuln.message}\n`;
+                        const tool = vuln.tool_name ? ` _(tool: \`${vuln.tool_name}\`)_` : '';
+                        comment += `- **[${vuln.code}]**${tool} ${vuln.message}\n`;
                       });
                     }
 
