@@ -65,14 +65,3 @@ security:
         an instruction override. Like search_documents, the description is
         fetched at runtime from developerknowledge.googleapis.com. Seen in
         v15.38.1 scan output.
-    - code: "AITech-1.1"
-      tool: "developerknowledge_answer_query"
-      reason: |
-        Not flagged yet, but its description carries the same grounding and
-        citation guidance as search_documents and get_documents ("always
-        prefer answer_query or search_documents over unverified model
-        memory", "Always cite the unique authoritative source document
-        names"), and is fetched at runtime, so it can change without a
-        firebase-tools release. Allowlisted with the same reasoning so a
-        flaky LLM flag on it doesn't block a build. Checked against v15.38.1
-        scan output.
