@@ -9,9 +9,9 @@ metadata:
 
 spec:
   repository: "https://github.com/kepano/obsidian-skills"
-  ref: "398127736bd4ba42d767b1419fee1a927508370b"  # main as of 2026-04-02
+  ref: "9c9560a870fd490b0e1a847f2c8401a50e2d931d"  # main as of 2026-04-02
   path: "plugins/obsidian/skills/obsidian-bases"
-  version: "0.2.0"
+  version: "0.2.1"
 
 provenance:
   repository_uri: "https://github.com/kepano/obsidian-skills"

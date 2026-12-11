@@ -1,12 +1,18 @@
 name: Trusted Skill Scan
-run-name: "Trusted skill scan for PR #${{ github.event.pull_request.number }} at ${{ github.event.pull_request.head.sha }}"
+# The PR number is not known until discovery (workflow_run omits it for
+# forks), so runs are identified by head SHA. build-skills.yml matches on
+# this title.
+run-name: "Trusted skill scan at ${{ github.event.workflow_run.head_sha }}"
 
+# Triggered by the secretless Skill Scan Request workflow. workflow_run always
+# loads this file from the default branch, so a pull request cannot alter the
+# scanner that judges it. Nothing from the triggering run (outputs, artifacts,
+# workflow file) is trusted: the pull request is re-resolved through the API
+# and bound to workflow_run.head_sha.
 on:
-  pull_request_target:  # zizmor: ignore[dangerous-triggers]
-    branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'skills/**/*.yaml'
+  workflow_run:  # zizmor: ignore[dangerous-triggers]
+    workflows: ["Skill Scan Request"]
+    types: [completed]
 
 # This workflow has access to the LLM credential. It must only execute code
 # checked out from the commit that supplied this workflow; pull-request files
@@ -14,25 +20,89 @@ on:
 # executed.
 permissions: {}
 
+# The version autofix adds a second commit to Renovate skill bumps. Queue runs
+# per head branch so the later run can reuse the earlier run's
+# content-addressed raw-scan artifacts instead of starting a parallel matrix.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+  queue: max
+
 jobs:
   discover:
+    if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: read
+      statuses: write
     outputs:
-      scan-configs: ${{ steps.discover.outputs.scan-configs }}
+      scan-configs: ${{ steps.discover.outputs.scan-configs || '[]' }}
+      pr-number: ${{ steps.pr.outputs.pr-number }}
+      head-sha: ${{ steps.pr.outputs.head-sha }}
+      head-owner: ${{ steps.pr.outputs.head-owner }}
+      head-repo: ${{ steps.pr.outputs.head-repo }}
+      is-fork: ${{ steps.pr.outputs.is-fork }}
     steps:
-      - name: Select changed skill specifications
-        id: discover
+      - name: Resolve pull request
+        id: pr
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const pr = context.payload.pull_request;
+            // workflow_run.pull_requests is empty for fork PRs, so look the PR
+            // up by head repository and branch, then bind it to the exact head
+            // SHA that triggered this run. head_branch is attacker-controlled
+            // text and is only ever passed as an API parameter.
+            const run = context.payload.workflow_run;
+            const headRepo = run.head_repository;
+            const pulls = await github.paginate(github.rest.pulls.list, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              head: `${headRepo.owner.login}:${run.head_branch}`,
+              base: 'main',
+              state: 'all',
+              per_page: 100,
+            });
+            const matches = pulls.filter(pr =>
+              pr.head.sha === run.head_sha &&
+              pr.head.repo &&
+              pr.head.repo.full_name === headRepo.full_name
+            );
+            if (matches.length === 0) {
+              core.info(
+                `No pull request currently has head ${run.head_sha}; a newer commit ` +
+                'superseded it, so its own run will scan the current head.'
+              );
+              return;
+            }
+            if (matches.length > 1) {
+              core.setFailed(
+                `Expected one pull request at ${run.head_sha}, found ${matches.length}.`
+              );
+              return;
+            }
+            const pr = matches[0];
+            const isFork = headRepo.full_name !== `${context.repo.owner}/${context.repo.repo}`;
+            core.setOutput('pr-number', String(pr.number));
+            core.setOutput('head-sha', pr.head.sha);
+            core.setOutput('head-owner', headRepo.owner.login);
+            core.setOutput('head-repo', headRepo.name);
+            core.setOutput('is-fork', String(isFork));
+            core.info(`Scanning PR #${pr.number} at ${pr.head.sha}.`);
+
+      - name: Select changed skill specifications
+        id: discover
+        if: steps.pr.outputs.pr-number != ''
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.pr-number }}
+          IS_FORK: ${{ steps.pr.outputs.is-fork }}
+        with:
+          script: |
             const files = await github.paginate(github.rest.pulls.listFiles, {
               owner: context.repo.owner,
               repo: context.repo.repo,
-              pull_number: pr.number,
+              pull_number: Number(process.env.PR_NUMBER),
               per_page: 100,
             });
             const names = files.map(file => file.filename);
@@ -54,7 +124,7 @@ jobs:
               );
               return;
             }
-            const isFork = pr.head.repo.full_name !== `${context.repo.owner}/${context.repo.repo}`;
+            const isFork = process.env.IS_FORK === 'true';
             const scanLimit = isFork ? 10 : 50;
             if (configs.length > scanLimit) {
               core.setFailed(
@@ -66,10 +136,30 @@ jobs:
             core.setOutput('scan-configs', JSON.stringify(configs));
             core.info(`Skill configurations to scan: ${JSON.stringify(configs)}`);
 
-      - name: Record report context
+      # workflow_run runs are not attached to the pull request's checks, so
+      # publish a commit status on the scanned head instead.
+      - name: Mark scan pending on the pull request head
+        if: steps.discover.outputs.scan-configs != '' && steps.discover.outputs.scan-configs != '[]'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ steps.pr.outputs.head-sha }}
+        with:
+          script: |
+            await github.rest.repos.createCommitStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              sha: process.env.HEAD_SHA,
+              state: 'pending',
+              context: 'Trusted Skill Scan',
+              description: 'Scanning changed skills',
+              target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+            });
+
+      - name: Record report context
+        if: steps.discover.outputs.scan-configs != ''
+        env:
+          HEAD_SHA: ${{ steps.pr.outputs.head-sha }}
+          PR_NUMBER: ${{ steps.pr.outputs.pr-number }}
           SCAN_CONFIGS: ${{ steps.discover.outputs.scan-configs }}
         run: |
           jq -n --arg pr_number "$PR_NUMBER" --arg head_sha "$HEAD_SHA" \
@@ -78,69 +168,15 @@ jobs:
             > trusted-scan-context.json
 
       - name: Upload report context
+        if: steps.discover.outputs.scan-configs != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: trusted-scan-context-pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+          name: trusted-scan-context-pr-${{ steps.pr.outputs.pr-number }}-${{ steps.pr.outputs.head-sha }}
           path: trusted-scan-context.json
           retention-days: 30
 
-  # The version autofix adds a second commit to Renovate skill bumps. Start a
-  # current-head check immediately, but wait for the earlier run to publish
-  # its content-addressed raw-scan artifacts before starting this scan matrix.
-  wait-for-prior-scan:
-    name: Trusted skill scan coordination
-    needs: discover
-    if: needs.discover.outputs.scan-configs != '[]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 80
-    permissions:
-      actions: read
-    steps:
-      - name: Wait for an earlier scan on this pull request
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        with:
-          script: |
-            const currentRunId = Number(context.runId);
-            const titlePrefix = `Trusted skill scan for PR #${process.env.PR_NUMBER} at `;
-            const headBranch = context.payload.pull_request.head.ref;
-            const createdAfter = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString();
-            const deadline = Date.now() + 75 * 60 * 1000;
-            while (true) {
-              const response = await github.rest.actions.listWorkflowRuns({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                workflow_id: 'trusted-skill-scan.yml',
-                branch: headBranch,
-                created: `>=${createdAfter}`,
-                event: 'pull_request_target',
-                per_page: 100,
-              });
-              const earlierActive = response.data.workflow_runs
-                .filter(run =>
-                  run.id < currentRunId &&
-                  run.display_title.startsWith(titlePrefix) &&
-                  run.status !== 'completed'
-                )
-                .sort((a, b) => b.id - a.id);
-              if (earlierActive.length === 0) {
-                core.info('No earlier trusted scan is still running for this pull request.');
-                return;
-              }
-
-              const prior = earlierActive[0];
-              if (Date.now() >= deadline) {
-                core.setFailed('Timed out waiting for earlier trusted scans on this pull request.');
-                return;
-              }
-              core.info(`Waiting for newest earlier trusted scan run ${prior.id} (${prior.status}).`);
-              const delay = Math.min(60_000, deadline - Date.now());
-              await new Promise(resolve => setTimeout(resolve, delay));
-            }
-
   scan:
-    needs: [discover, wait-for-prior-scan]
+    needs: discover
     if: needs.discover.outputs.scan-configs != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -156,9 +192,8 @@ jobs:
       - name: Checkout trusted scan implementation
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # pull_request.base.sha can remain at an older merge base after main
-          # advances. workflow_sha is the exact trusted revision from which
-          # GitHub loaded this pull_request_target workflow.
+          # workflow_sha is the exact default-branch revision from which
+          # GitHub loaded this workflow_run workflow.
           ref: ${{ github.workflow_sha }}
           persist-credentials: false
 
@@ -166,9 +201,9 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           CONFIG_FILE: ${{ matrix.config }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          HEAD_OWNER: ${{ github.event.pull_request.head.repo.owner.login }}
-          HEAD_REPO: ${{ github.event.pull_request.head.repo.name }}
+          HEAD_SHA: ${{ needs.discover.outputs.head-sha }}
+          HEAD_OWNER: ${{ needs.discover.outputs.head-owner }}
+          HEAD_REPO: ${{ needs.discover.outputs.head-repo }}
         with:
           script: |
             const fs = require('fs');
@@ -365,7 +400,7 @@ jobs:
               const run = response.data;
               if (
                 run.status === 'completed' &&
-                run.event === 'pull_request_target' &&
+                run.event === 'workflow_run' &&
                 run.path === '.github/workflows/trusted-skill-scan.yml'
               ) {
                 core.setOutput('hit', 'true');
@@ -422,7 +457,7 @@ jobs:
 
       - name: Set up uv
         if: steps.raw-scan.outputs.hit != 'true'
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
 
@@ -542,8 +577,8 @@ jobs:
       - name: Record scan approval
         env:
           CONFIG_FILE: ${{ matrix.config }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ needs.discover.outputs.head-sha }}
+          PR_NUMBER: ${{ needs.discover.outputs.pr-number }}
           REPOSITORY: ${{ steps.source.outputs.repository }}
           REF: ${{ steps.source.outputs.ref }}
           SKILL_PATH: ${{ steps.source.outputs.skill-path }}
@@ -600,7 +635,7 @@ jobs:
           canonical = json.dumps(identity, sort_keys=True, separators=(',', ':')).encode()
           approval = {
               'schema_version': 2,
-              'event': 'pull_request_target',
+              'event': 'workflow_run',
               'pr_number': os.environ['PR_NUMBER'],
               'head_sha': os.environ['HEAD_SHA'],
               'run_id': os.environ['GITHUB_RUN_ID'],
@@ -636,8 +671,8 @@ jobs:
     steps:
       - name: Record successful run identity
         env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ needs.discover.outputs.head-sha }}
+          PR_NUMBER: ${{ needs.discover.outputs.pr-number }}
         run: |
           jq -n \
             --arg pr_number "$PR_NUMBER" \
@@ -650,6 +685,42 @@ jobs:
       - name: Upload successful run identity
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: trusted-scan-identity-pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+          name: trusted-scan-identity-pr-${{ needs.discover.outputs.pr-number }}-${{ needs.discover.outputs.head-sha }}
           path: trusted-scan-identity.json
           retention-days: 30
+
+  report-status:
+    name: Report pull request status
+    needs: [discover, scan, approve]
+    if: >-
+      always() && needs.discover.outputs.head-sha != '' &&
+      (needs.discover.result == 'failure' || needs.discover.outputs.scan-configs != '[]')
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      - name: Publish final commit status
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          HEAD_SHA: ${{ needs.discover.outputs.head-sha }}
+          DISCOVER_RESULT: ${{ needs.discover.result }}
+          APPROVE_RESULT: ${{ needs.approve.result }}
+        with:
+          script: |
+            let state = 'failure';
+            let description = 'Skill scan failed; see the run and PR comment';
+            if (process.env.APPROVE_RESULT === 'success') {
+              state = 'success';
+              description = 'All changed skills passed';
+            } else if (process.env.DISCOVER_RESULT === 'failure') {
+              description = 'Scan could not start; see the discover job';
+            }
+            await github.rest.repos.createCommitStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              sha: process.env.HEAD_SHA,
+              state,
+              context: 'Trusted Skill Scan',
+              description,
+              target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+            });

@@ -1,0 +1,24 @@
+# Untrusted trigger for the Trusted Skill Scan workflow.
+#
+# This runs in the pull-request context (including forks, subject to the
+# repository's fork approval settings) and does nothing except complete, which
+# fires the `workflow_run` trigger in trusted-skill-scan.yml. The trusted
+# workflow runs from the default branch, re-derives everything it needs from
+# the GitHub API, and never consumes outputs or artifacts from this run.
+name: Skill Scan Request
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'skills/**/*.yaml'
+
+permissions: {}
+
+jobs:
+  request:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request trusted skill scan
+        run: echo "Trusted Skill Scan will run from the default branch after this workflow completes."

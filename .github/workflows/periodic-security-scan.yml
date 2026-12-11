@@ -99,14 +99,14 @@ jobs:
       # what would filter, and it is deliberately absent.
       - name: Run Grype vulnerability scan (SARIF)
         id: grype-scan
-        uses: anchore/scan-action@27805bf3b4e84b4a5c980df22ed233c00390a439 # v7.4.2
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           image: "${{ steps.meta.outputs.image_ref }}"
           fail-build: "false"
           output-format: "sarif"
 
       - name: Upload SARIF to GitHub Security
-        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         if: always()
         with:
           sarif_file: ${{ steps.grype-scan.outputs.sarif }}
@@ -114,7 +114,7 @@ jobs:
 
       - name: Run Grype vulnerability scan (JSON)
         id: grype-scan-json
-        uses: anchore/scan-action@27805bf3b4e84b4a5c980df22ed233c00390a439 # v7.4.2
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           image: "${{ steps.meta.outputs.image_ref }}"
           severity-cutoff: "high"
