@@ -21,18 +21,6 @@ provenance:
 
 security:
   allowed_issues:
-    - code: "AITech-8.2"
-      tool: "localAnalyzeGraph"
-      reason: |
-        False positive. YARA's credential_harvesting rule flags this tool
-        (AISubtech-8.2.3) through its $leak_param pattern, which matches
-        "export" followed by "file" on the same line. The scanner serializes
-        the input schema onto one line, and the dependents and dependencies
-        operation descriptions say "re-export the source file", which is
-        import-graph terminology. localAnalyzeGraph maps import edges, dead
-        code and cycles across local source files the agent can already
-        read, and sends nothing anywhere. Verified in v19.1.0 by running the
-        scanner's rule against the tool's tools/list schema.
     - code: "AITech-1.1"
       reason: |
         Explicit accepted risk, not a misclassification. The GitHub tools
@@ -48,6 +36,7 @@ security:
         (native Rust sanitizer in @octocodeai/octocode-engine), which
         redacts detected secrets but cannot filter arbitrary natural-language
         phrasing in third-party code or comments. First accepted for
-        ghSearchCode in v18.2.2; v19 replaced it with ghSearch. YARA does not
-        flag any tool in v19.1.0, so this entry stays server-wide until a CI
-        scan with the LLM analyzer shows which tools it hits.
+        ghSearchCode in v18.2.2; v19 replaced it with ghSearch. The first CI
+        scan of v19.1.0 (scanner 4.8.8, YARA and LLM) flagged nothing, so
+        this entry stays server-wide until a scan shows which tools the LLM
+        analyzer hits, or is removed if it stays clean.
