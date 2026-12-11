@@ -466,6 +466,7 @@ jobs:
             "$scan_output" \
             "$SERVER_NAME" \
             "$CONFIG_FILE" \
+            "$scan_stderr" \
             > scan-summary.json
 
           # Copy scan output to current directory for artifact upload
