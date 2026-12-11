@@ -222,7 +222,7 @@ The scanner supports 100+ LLM providers through [LiteLLM](https://docs.litellm.a
 ```bash
 export MCP_SCANNER_ENABLE_LLM=true
 export MCP_SCANNER_LLM_API_KEY=sk-...
-export MCP_SCANNER_LLM_MODEL=gpt-4o  # default
+export MCP_SCANNER_LLM_MODEL=gpt-4o  # scanner default when unset
 ```
 
 ### Anthropic Claude
@@ -230,8 +230,8 @@ export MCP_SCANNER_LLM_MODEL=gpt-4o  # default
 ```bash
 export MCP_SCANNER_ENABLE_LLM=true
 export MCP_SCANNER_LLM_API_KEY=sk-ant-...
-export MCP_SCANNER_LLM_MODEL=claude-sonnet-4-20250514
-# Other options: claude-opus-4-20250514, claude-3-5-sonnet-20241022
+export MCP_SCANNER_LLM_MODEL=anthropic/claude-sonnet-5  # what CI uses
+export MCP_SCANNER_DEFAULT_LLM_MAX_TOKENS=4000  # Sonnet 5 thinking needs headroom
 ```
 
 ### AWS Bedrock Claude
@@ -260,9 +260,9 @@ export MCP_SCANNER_LLM_MODEL=ollama/llama2
 | `MCP_SCANNER_LLM_API_KEY` | API key for the LLM provider |
 | `MCP_SCANNER_LLM_MODEL` | Model identifier (provider-specific) |
 | `MCP_SCANNER_LLM_BASE_URL` | Custom API endpoint (optional) |
-| `MCP_SCANNER_LLM_TEMPERATURE` | Response randomness 0.0-1.0 (optional) |
-| `MCP_SCANNER_LLM_MAX_TOKENS` | Maximum response tokens (optional) |
-| `MCP_SCANNER_LLM_TIMEOUT` | Request timeout in seconds (optional) |
+| `MCP_SCANNER_DEFAULT_LLM_TEMPERATURE` | Response randomness 0.0-1.0 (optional, default 0.1) |
+| `MCP_SCANNER_DEFAULT_LLM_MAX_TOKENS` | Maximum response tokens, thinking included (optional, default 1000) |
+| `MCP_SCANNER_LLM_TIMEOUT` | Request timeout in seconds (optional, default 30) |
 
 ## CI Configuration
 
@@ -273,7 +273,7 @@ To enable LLM analysis in CI, configure these GitHub repository settings:
 
 **Variables:**
 - `MCP_SCANNER_ENABLE_LLM`: Set to `true` to enable
-- `MCP_SCANNER_LLM_MODEL`: Model to use (e.g., `claude-sonnet-4-20250514`)
+- `MCP_SCANNER_LLM_MODEL`: Model to use (currently `anthropic/claude-sonnet-5`; see [eval/README.md](eval/README.md) for how it was chosen)
 
 ## See Also
 

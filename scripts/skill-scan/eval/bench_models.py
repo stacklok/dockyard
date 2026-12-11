@@ -36,6 +36,7 @@ import datetime
 import itertools
 import json
 import os
+import re
 import statistics
 import subprocess
 import sys
@@ -119,9 +120,9 @@ def run_scan(source: Path, output: Path, model: str, api_key: str,
         env["SKILL_SCANNER_LLM_TEMPERATURE"] = temperature
     else:
         env.pop("SKILL_SCANNER_LLM_TEMPERATURE", None)
-    # GPT-5.x reasoning models reject non-default temperature; the scanner's
-    # "none" sentinel omits the parameter entirely.
-    if "gpt-5" in model.lower():
+    # GPT-5.x and later reasoning models reject non-default temperature; the
+    # scanner's "none" sentinel omits the parameter entirely.
+    if re.search(r"gpt-([5-9]|\d{2,})", model.lower()):
         env["SKILL_SCANNER_LLM_TEMPERATURE"] = "none"
     if consensus_runs and consensus_runs > 1:
         env["SKILL_SCANNER_LLM_CONSENSUS_RUNS"] = str(consensus_runs)
