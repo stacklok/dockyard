@@ -9,9 +9,9 @@ metadata:
 
 spec:
   repository: "https://github.com/datadog-labs/agent-skills"
-  ref: "08f698841e0dfbba09832296f20f13faa44680eb"
+  ref: "e5308c3cb99c8b3fefb7bbf44d49174acf16f8f7"
   path: "agent-observability/agent-observability-session-classify"
-  version: "0.6.2"
+  version: "0.6.3"
 
 provenance:
   repository_uri: "https://github.com/datadog-labs/agent-skills"
