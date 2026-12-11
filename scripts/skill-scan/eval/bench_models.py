@@ -53,8 +53,8 @@ from process_scan_results import classify_findings, load_security_config  # noqa
 
 # Skills with a history of scan churn or long scan times:
 #  - claude-api: 18+ min scans (see run 32855694687)
-#  - find-bugs, pulumi-upgrade-provider, provider-upgrade,
-#    huggingface-paper-publisher: re-flagged under rotating rule IDs (#904)
+#  - find-bugs, pulumi-upgrade-provider, provider-upgrade: re-flagged
+#    under rotating rule IDs (#904)
 #  - codeql, semgrep, supply-chain-risk-auditor, zeroize-audit: multiple
 #    allowlist rounds on PR #855
 DEFAULT_SKILLS = [
@@ -62,7 +62,6 @@ DEFAULT_SKILLS = [
     "find-bugs",
     "pulumi-upgrade-provider",
     "provider-upgrade",
-    "huggingface-paper-publisher",
     "codeql",
     "semgrep",
     "supply-chain-risk-auditor",
