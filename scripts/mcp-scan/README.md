@@ -132,6 +132,22 @@ The allowlist supports prefix matching:
 - `AITech-8.2.1` matches allowlist entry `"AITech-8.2"` (parent)
 - `AITech-8.2.1` matches allowlist entry `"AITech-8"` (grandparent)
 
+### Per-Tool Scoping
+
+An allowlist entry can set `tool` to match only findings reported on that tool:
+
+```yaml
+security:
+  allowed_issues:
+    - code: "AISubtech-12.1.2"
+      tool: "create_app"
+      reason: "..."
+    - code: "AITech-9.1"
+      reason: "..."  # no tool: applies to every tool on the server
+```
+
+Entries without `tool` match the code on every tool, including tools added in future versions. When a finding matches several entries, a tool-scoped entry wins over a server-wide one, and its own `reason` is reported. An entry whose `tool` is not a non-empty string is ignored with a warning rather than treated as server-wide.
+
 ## CI Integration
 
 These scripts are used in the GitHub Actions workflow (`.github/workflows/build-containers.yml`) to:
@@ -149,6 +165,12 @@ These scripts are used in the GitHub Actions workflow (`.github/workflows/build-
 - jq (for parsing JSON in shell scripts)
 
 ## Testing Locally
+
+Unit tests for the allowlist logic in `process_scan_results.py` run in CI (`.github/workflows/ci.yml`):
+
+```bash
+cd scripts/mcp-scan && python3 -m unittest -v
+```
 
 To test the scanning process locally:
 

@@ -108,10 +108,13 @@ If a finding is a false positive, add it to `spec.yaml`:
 security:
   allowed_issues:
     - code: "AITech-1.1"
+      tool: "tool_name"  # optional, scopes the entry to this tool
       reason: |
         Clear explanation of WHY this is a false positive.
         Include: what triggered it, why it's safe, version verified.
 ```
+
+Set `tool` whenever the finding is specific to one tool. Without it, the entry allows the code on every tool the server exposes, including tools added later. Use one entry per tool when the same code is a false positive on several tools.
 
 **Allowlist maintenance:**
 - **Add** entries for confirmed false positives with clear justifications

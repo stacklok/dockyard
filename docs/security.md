@@ -53,6 +53,7 @@ Some warnings may be false positives for containerized deployments. Add them to 
 security:
   allowed_issues:
     - code: "AITech-1.1"
+      tool: "search_docs"
       reason: "Imperative instructions required for proper AI agent operation"
     - code: "AITech-9.1"
       reason: "Destructive flow mitigated by container sandboxing"
@@ -61,6 +62,9 @@ security:
 Each allowed issue must include:
 - `code` - The issue code from mcp-scanner
 - `reason` - Clear explanation of why it's acceptable
+
+Each allowed issue can also include:
+- `tool` - The name of the tool the finding was reported on. The entry then only matches findings on that tool. Without `tool`, the entry allows the code on every tool the server exposes, including tools added in future versions, so prefer setting it unless the finding genuinely applies server-wide.
 
 ## Agent Skill Security Scanning
 

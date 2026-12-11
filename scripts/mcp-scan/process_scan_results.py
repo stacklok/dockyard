@@ -32,38 +32,68 @@ def _is_blocking_severity(severity, threshold):
     return rank >= threshold
 
 
+def _parse_allowed_issues(entries, default_reason, source):
+    """
+    Normalize raw allowlist entries into a list of dicts with keys
+    ``code``, ``tool`` and ``reason``.
+
+    ``tool`` is optional. When set, the entry only matches findings on that
+    tool. When omitted, the entry matches the code on every tool of the server.
+    Entries with an unusable ``tool`` value are skipped with a warning rather
+    than widened to server-wide, so a typo can never broaden an allowlist.
+    """
+    parsed = []
+    for issue in entries or []:
+        if not isinstance(issue, dict) or 'code' not in issue:
+            continue
+        # Decide by key presence, not value: `tool:` with no value loads as
+        # None and must be rejected, not read as "no tool" (server-wide).
+        tool = issue.get('tool')
+        if 'tool' in issue and (not isinstance(tool, str) or not tool.strip()):
+            print(
+                f"Warning: Ignoring allowed_issues entry for {issue['code']} in {source}: "
+                f"'tool' must be a non-empty string (got {tool!r})",
+                file=sys.stderr,
+            )
+            continue
+        parsed.append({
+            'code': issue['code'],
+            'tool': tool.strip() if 'tool' in issue else None,
+            'reason': issue.get('reason', default_reason),
+        })
+    return parsed
+
+
 def load_global_allowed_issues():
     """
     Load globally allowed issues from the global config file.
 
-    Returns a dict of {issue_code: reason}.
+    Returns a list of allowlist entries (see _parse_allowed_issues).
     """
-    allowed_issues = {}
-
     if os.path.exists(GLOBAL_CONFIG_FILE):
         try:
             with open(GLOBAL_CONFIG_FILE, 'r') as f:
                 config = yaml.safe_load(f)
 
             if config and 'allowed_issues' in config:
-                for issue in config['allowed_issues']:
-                    if 'code' in issue:
-                        allowed_issues[issue['code']] = issue.get('reason', 'Globally allowed')
+                return _parse_allowed_issues(
+                    config['allowed_issues'], 'Globally allowed', GLOBAL_CONFIG_FILE
+                )
         except Exception as e:
             print(f"Warning: Could not load global config from {GLOBAL_CONFIG_FILE}: {e}", file=sys.stderr)
 
-    return allowed_issues
+    return []
 
 
 def load_security_config(config_file=None):
     """
     Load security configuration from the YAML configuration file.
 
-    Returns a tuple of (allowed_issues dict, insecure_ignore bool).
-    Merges global allowed issues with per-server allowed issues.
+    Returns a tuple of (allowed_issues list, insecure_ignore bool).
+    Per-server entries come before global entries, so when both match a
+    finding the per-server reason is reported.
     """
-    # Start with globally allowed issues
-    allowed_issues = load_global_allowed_issues()
+    server_allowed = []
     insecure_ignore = False
 
     if config_file and os.path.exists(config_file):
@@ -77,28 +107,33 @@ def load_security_config(config_file=None):
                 # Check for insecure_ignore flag
                 insecure_ignore = security_config.get('insecure_ignore', False)
 
-                # Check for allowed_issues (merge with global, per-server takes precedence)
                 if 'allowed_issues' in security_config:
-                    for issue in security_config['allowed_issues']:
-                        if 'code' in issue:
-                            allowed_issues[issue['code']] = issue.get('reason', 'Explicitly allowed')
+                    server_allowed = _parse_allowed_issues(
+                        security_config['allowed_issues'], 'Explicitly allowed', config_file
+                    )
         except Exception as e:
             print(f"Warning: Could not load security config from {config_file}: {e}", file=sys.stderr)
 
-    return allowed_issues, insecure_ignore
+    return server_allowed + load_global_allowed_issues(), insecure_ignore
 
 
-def is_issue_allowed(aitech, aisubtech, allowed_issues):
+def is_issue_allowed(aitech, aisubtech, allowed_issues, tool_name=None):
     """
     Check if issue is allowed. Supports prefix matching:
     - AITech-1.1 matches allowlist entry "AITech-1.1" (exact)
     - AISubtech-1.1.1 matches allowlist entry "AITech-1.1" (parent)
     - AITech-1.1 matches allowlist entry "AITech-1" (grandparent)
 
+    Entries with a ``tool`` only match findings whose tool_name equals it.
+    Entries without a ``tool`` match the code on any tool. When several
+    entries match, a tool-scoped entry wins over a server-wide one, then the
+    most specific code wins, then file order.
+
     Args:
         aitech: The AITech code (e.g., "AITech-1.1")
         aisubtech: The AISubtech code (e.g., "AISubtech-1.1.1")
-        allowed_issues: Dict of allowed issue codes to reasons
+        allowed_issues: List of allowlist entries (see _parse_allowed_issues)
+        tool_name: Name of the tool the finding was reported on
     """
     codes_to_check = []
 
@@ -121,9 +156,14 @@ def is_issue_allowed(aitech, aisubtech, allowed_issues):
             if len(parts) > 1:
                 codes_to_check.append(f"AITech-{parts[0]}")
 
-    for code in codes_to_check:
-        if code in allowed_issues:
-            return True, allowed_issues[code]
+    tool_scoped = [e for e in allowed_issues if e['tool'] is not None and e['tool'] == tool_name]
+    server_wide = [e for e in allowed_issues if e['tool'] is None]
+
+    for candidates in (tool_scoped, server_wide):
+        for code in codes_to_check:
+            for entry in candidates:
+                if entry['code'] == code:
+                    return True, entry['reason']
     return False, None
 
 
@@ -238,7 +278,9 @@ def process_cisco_scan_results(scan_data, allowed_issues):
                 }
 
                 # Check if this issue is allowed
-                is_allowed, reason = is_issue_allowed(aitech, aisubtech, allowed_issues)
+                is_allowed, reason = is_issue_allowed(
+                    aitech, aisubtech, allowed_issues, tool_name=tool_name
+                )
                 if is_allowed:
                     issue_detail['allowed_reason'] = reason
                     allowed_issues_found.append(issue_detail)
@@ -360,6 +402,8 @@ def main():
                     f"  - [{issue['code']}] {issue['message']} (Allowed: {issue['allowed_reason']})",
                     file=sys.stderr,
                 )
+                if issue.get('tool_name'):
+                    print(f"    Tool: {issue['tool_name']}", file=sys.stderr)
 
         # Generate summary
         has_blocking_issues = len(blocking_issues) > 0
