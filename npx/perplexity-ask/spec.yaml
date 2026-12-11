@@ -2,7 +2,7 @@
 # Real-time web search, reasoning, and research via the Perplexity API
 # Package: https://www.npmjs.com/package/@perplexity-ai/mcp-server
 # Repository: https://github.com/perplexityai/modelcontextprotocol
-# Will build as: ghcr.io/stacklok/dockyard/npx/perplexity-ask:0.9.0
+# Will build as: ghcr.io/stacklok/dockyard/npx/perplexity-ask:1.5.0
 
 metadata:
   name: perplexity-ask
@@ -36,3 +36,14 @@ security:
         hidden collection of local files or credentials. Users must only pass
         conversation content they intend to share with Perplexity. Verified in
         v1.3.0 (dist/server.js performAgentResponse and makeApiRequest).
+    - code: "AITech-12.1"
+      reason: |
+        False positive. YARA's tool_poisoning rule ($extracts_from_input)
+        matches the phrase "search token budgets" in the perplexity_ask and
+        perplexity_reason descriptions and in the search_context_size
+        parameter description ("Deprecated compatibility shorthand for
+        search token budgets"). These are limits on how many search-context
+        tokens the Perplexity API extracts per request (the max_tokens and
+        max_tokens_per_page parameters added in v1.5.0), not credentials or
+        data pulled from user input. Verified in v1.5.0 (dist/server.js
+        maxTokensField, maxTokensPerPageField).
