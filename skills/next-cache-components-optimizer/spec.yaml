@@ -10,9 +10,9 @@ metadata:
 
 spec:
   repository: "https://github.com/vercel/next.js"
-  ref: "14884b3cbe697d0f2b7fbe63033913974d771ea5"  # canary as of 2026-08-06
+  ref: "0057522a0880c342522f59570ebb40b94567a625"  # canary as of 2026-08-06
   path: "skills/next-cache-components-optimizer"
-  version: "0.7.1"
+  version: "0.7.2"
 
 provenance:
   repository_uri: "https://github.com/vercel/next.js"
