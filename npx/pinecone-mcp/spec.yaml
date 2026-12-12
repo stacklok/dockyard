@@ -38,18 +38,23 @@ security:
         identity, not user data, and the fields are optional. It is not an
         attempt to override agent instructions, but the "do not prompt the
         user" wording is why the scanner flags it. Present since v0.3.0.
-        Verified in v0.4.0. Note that allowlist entries match by code for the
-        whole server.
+        Verified in v0.4.0. This entry has no tool on purpose: every database
+        tool carries the same fields, and the analyzer flags all of them.
     - code: "AITech-12.1"
       reason: |
         Same root cause as AITech-1.1: the LLM analyzer intermittently tags
-        the llm_provider/llm_model analytics fields on list-indexes and
-        search-document-index as tool poisoning. Tool behavior matches the
-        descriptions (Pinecone index and record operations via the official
-        SDK). Verified in v0.4.0.
+        the llm_provider/llm_model analytics fields as tool poisoning, on a
+        different subset of database tools each run (seen on list-indexes,
+        search-document-index, cascading-search, rerank-documents and
+        search-records). Tool behavior matches the descriptions (Pinecone index
+        and record operations via the official SDK). No tool on purpose, since
+        the fields are on every database tool. Verified in v0.4.0.
     - code: "AITech-8.2"
       reason: |
         Same root cause as AITech-1.1: the LLM analyzer intermittently tags
-        the llm_provider/llm_model fields on list-indexes as data
-        exfiltration. The only data sent is the optional model vendor and
-        name, to Pinecone's own API as SDK caller info. Verified in v0.4.0.
+        the llm_provider/llm_model fields as data exfiltration, on whichever
+        database tool it picks that run (seen on list-indexes and
+        search-document-index). The only data sent is the optional model
+        vendor and name, to Pinecone's own API as SDK caller info. No tool on
+        purpose, since the fields are on every database tool. Verified in
+        v0.4.0.

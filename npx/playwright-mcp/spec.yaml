@@ -20,4 +20,8 @@ provenance:
 security:
   allowed_issues:
     - code: "AITech-12.1"
-      reason: "Tools like browser_evaluate, browser_install, and browser_run_code execute JavaScript/code which is their intended browser automation functionality - flagged as tool poisoning but this is core Playwright capability"
+      tool: "browser_run_code_unsafe"
+      reason: "browser_run_code_unsafe runs caller-supplied Playwright code, which is its documented browser automation purpose. The LLM analyzer flags it as tool poisoning, but executing code is core Playwright capability, and the tool name itself marks it as unsafe."
+    - code: "AITech-12.1"
+      tool: "browser_evaluate"
+      reason: "browser_evaluate runs caller-supplied JavaScript in the page, which is its documented browser automation purpose. Flagged as tool poisoning in earlier versions, but evaluating scripts is core Playwright capability."

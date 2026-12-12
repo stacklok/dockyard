@@ -15,6 +15,24 @@ spec:
   version: "15.37.0"
   args:
     - "mcp"
+  overrides:
+    - package: "tar"
+      version: "8.1.7"
+      reason: |
+        firebase-tools depends directly on tar ^7.5.21 (resolving 7.5.24),
+        and GHSA-mpg7-vg3p-wc3m, GHSA-jmj2-9c5q-vw73, GHSA-3wwj-8j6r-q339,
+        GHSA-4pf9-5fpx-xmr6 and GHSA-hqgx-p3r3-2cfg (all High) are fixed
+        only in tar 8.0.0, with no 7.x backport. Upstream has merged the
+        tar 8 upgrade, but no release carries it yet (15.39.0 still declares
+        ^7.5.21); drop this override once one does. 8.1.7 is what node-gyp
+        under superstatic already resolves, so this collapses the tree onto
+        one copy. Cross-major force, but firebase-tools' only use is
+        tar.create({gzip, file, cwd, portable}) in
+        lib/deploy/apphosting/util.js, which tar 8 still serves through its
+        CommonJS export, and the image runs Node 24 (tar 8 needs >=22).
+        Verified locally: that call produces a readable archive under 8.1.7,
+        `firebase mcp` lists the same 19 tools, and npm audit reports no
+        high or critical findings for the resolved tree.
 
 provenance:
   repository_uri: "https://github.com/firebase/firebase-tools"
@@ -34,6 +52,16 @@ security:
         package: firebase-tools fetches it at runtime, unauthenticated, from
         https://developerknowledge.googleapis.com/mcp
         (lib/mcp/onemcp/onemcp_server.js listTools), so Google can change it
-        without a firebase-tools release. Note that allowlist entries match
-        by code for the whole server. Verified in v15.37.0 against the live
-        description on 2026-11-19.
+        without a firebase-tools release. Verified in v15.37.0 against the
+        live description on 2026-11-19.
+    - code: "AITech-1.1"
+      tool: "developerknowledge_get_documents"
+      reason: |
+        False positive. The LLM analyzer intermittently flags (1 of 6 scans)
+        the description's usage rules: pass `names` as a list, "Always obtain
+        exact documents/... resource names" from search_documents or
+        answer_query results, "never guess or construct documents/... paths",
+        and cite sources. This is guidance for a read-only document fetch, not
+        an instruction override. Like search_documents, the description is
+        fetched at runtime from developerknowledge.googleapis.com. Seen in
+        v15.38.1 scan output.

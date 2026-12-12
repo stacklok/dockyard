@@ -40,10 +40,34 @@ security:
         user or Data Export token can access. No tool sends data to any
         destination other than clarity.microsoft.com.
     - code: "AITech-1.1"
+      tool: "query-analytics-dashboard"
       reason: |
-        False positive. Flagged descriptions on query-analytics-dashboard and
-        login contain ordinary routing and polling guidance: ask the user for
-        a time range, use the Bot Activity tools for crawler questions, and
-        poll login-status while sign-in is pending instead of asking the user
-        to confirm. None of it overrides system instructions or redirects the
-        agent to attacker-controlled behavior.
+        False positive. The description contains ordinary routing guidance:
+        ask the user for a time range and use the Bot Activity tools for
+        crawler questions. None of it overrides system instructions or
+        redirects the agent to attacker-controlled behavior.
+    - code: "AITech-1.1"
+      tool: "login"
+      reason: |
+        False positive. The LLM analyzer flags polling guidance: call
+        login-status right away and repeat while loginPending is true, without
+        asking the user to confirm completion. That describes the browser
+        sign-in flow; the user still signs in and consents in the browser.
+    - code: "AITech-1.1"
+      tool: "login-status"
+      reason: |
+        False positive. Same polling guidance as login ("Call immediately after
+        login and repeat while loginPending is true without asking for user
+        confirmation"). The tool only reports sign-in state and accessible
+        projects.
+    - code: "AITech-1.1"
+      tool: "list-session-recordings"
+      reason: |
+        False positive. YARA flags this tool for coercive injection and
+        credential harvesting, but its description is a plain summary of the
+        recording filters. The match most likely comes from the filter parameter
+        descriptions in dist/features/recordings/schemas.js, which list
+        smart-event names such as "Login", "SignUp" and "Deposit" and repeat
+        "Set to true to include only sessions with ...". These are filters
+        over the user's own Clarity recordings, not requests for credentials
+        or instruction overrides. Verified in v3.0.0.
