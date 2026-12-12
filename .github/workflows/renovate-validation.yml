@@ -2,6 +2,7 @@ name: Renovate Configuration Validation
 
 on:
   push:
+    branches: [main]
     paths:
       - 'renovate.json'
       - '.github/workflows/renovate-validation.yml'
