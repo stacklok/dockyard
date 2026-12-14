@@ -205,12 +205,20 @@ jobs:
              && [ -z "$configs_to_build" ] \
              && echo "$changed_files" | grep -qE "(^\.github/workflows/build-containers\.yml$|^\.github/workflows/mcp-scan-report\.yml$|^scripts/mcp-scan/)"; then
             echo "Only workflow/scan-script changed - smoke testing a representative sample (no build/push)"
+            # Use official MCP reference servers rather than the first config
+            # per protocol: they're actively maintained with small dependency
+            # trees, so an upstream CVE in an unrelated server can't break the
+            # smoke test. server-everything also carries tool-scoped allowlist
+            # entries, so the allowlist matching path gets exercised too.
+            # Fail loudly if one is removed instead of silently shrinking the
+            # sample.
             sample=""
-            for proto in npx uvx go; do
-              first=$(find "$proto" -name "spec.yaml" -type f 2>/dev/null | sort | head -1)
-              if [ -n "$first" ]; then
-                sample="$sample$first"$'\n'
+            for config in npx/server-everything/spec.yaml uvx/mcp-server-time/spec.yaml; do
+              if [ ! -f "$config" ]; then
+                echo "::error::Smoke test config $config not found; update the sample list in build-containers.yml"
+                exit 1
               fi
+              sample="$sample$config"$'\n'
             done
             configs_to_build="$sample"
             configs_to_scan="$sample"
