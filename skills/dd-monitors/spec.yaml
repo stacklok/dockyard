@@ -9,7 +9,7 @@ metadata:
 
 spec:
   repository: "https://github.com/datadog-labs/agent-skills"
-  ref: "e5308c3cb99c8b3fefb7bbf44d49174acf16f8f7"
+  ref: "cbb25272efcf36744df943f8136ac472a9f93ae9"
   path: "dd-monitors"
   version: "0.7.3"
 
