@@ -28,6 +28,11 @@ All MCP servers are scanned using [Cisco AI Defense mcp-scanner](https://github.
 | **Cross-Origin Escalation** | Potential privilege escalation vulnerabilities |
 | **Rug Pull Attacks** | Suspicious patterns indicating malicious intent |
 
+When the LLM analyzer is enabled, the scan fails if it can't analyze a tool, rather than passing that tool on pattern rules alone:
+
+- `LLM_REFUSED` means the model refused to analyze that tool, which usually happens when its description reads as malicious. Review the tool by hand. If it's legitimate, add an `allowed_issues` entry with `code: "LLM_REFUSED"`, the tool's name in `tool`, and a `reason` recording the review. Refusals can only be allowlisted per tool.
+- `LLM_ANALYSIS_INCOMPLETE` covers other failures, such as provider errors. These can't be allowlisted and usually clear on a rerun.
+
 ### Scan Results
 
 When vulnerabilities are found in a PR, you'll see a detailed report:

@@ -2,10 +2,14 @@
 """
 Process Cisco AI Defense mcp-scanner results and generate a summary.
 
-Usage: process_scan_results.py <scan_output_file> <server_name> [config_file]
+Usage: process_scan_results.py <scan_output_file> <server_name> [config_file] [stderr_file]
+
+stderr_file is run_scan.py's stderr. When given, tools the LLM refused to
+analyze are reported individually and a scanner timeout is named as such.
 """
 
 import json
+import re
 import sys
 import yaml
 import os
@@ -17,6 +21,25 @@ GLOBAL_CONFIG_FILE = os.path.join(os.path.dirname(__file__), 'global_allowed_iss
 # unrecognized value never silently slips past the gate.
 SEVERITY_RANK = {"INFO": 0, "LOW": 1, "MEDIUM": 2, "HIGH": 3, "CRITICAL": 4}
 DEFAULT_BLOCK_SEVERITY = "HIGH"
+
+# mcp-scanner reports every LLM analyzer failure (provider errors, empty or
+# refused completions, coverage limits) through one infrastructure finding
+# whose summary reads "LLM analysis did not complete for <tool>: <reason>".
+# The raw output then shows the tool's llm_analyzer as SAFE, so without this
+# check a refusal or an outage passes the gate.
+LLM_INCOMPLETE_MARKER = "analysis did not complete for "
+LLM_INCOMPLETE_CODE = "LLM_ANALYSIS_INCOMPLETE"
+LLM_EMPTY_RESPONSE = "Empty response from LLM"
+MAX_LISTED_TOOLS = 10
+
+# A refusal only shows in the scanner's stderr, where its LLM analyzer logs
+# each empty completion with the provider's finish_reason. content_filter is
+# how LiteLLM reports a safety refusal (Anthropic stop_reason "refusal").
+LLM_REFUSED_CODE = "LLM_REFUSED"
+REFUSAL_LOG = re.compile(
+    r"Empty LLM completion for (?P<tool>.+?) \(attempt \d+/\d+, finish_reason=content_filter\)"
+)
+SCAN_TIMEOUT_MARKER = "scan timed out after"
 
 
 def _block_severity_threshold():
@@ -53,6 +76,13 @@ def _parse_allowed_issues(entries, default_reason, source):
             print(
                 f"Warning: Ignoring allowed_issues entry for {issue['code']} in {source}: "
                 f"'tool' must be a non-empty string (got {tool!r})",
+                file=sys.stderr,
+            )
+            continue
+        if issue['code'] == LLM_REFUSED_CODE and 'tool' not in issue:
+            print(
+                f"Warning: Ignoring allowed_issues entry for {LLM_REFUSED_CODE} in {source}: "
+                "refusals can only be allowlisted per tool, so set 'tool'",
                 file=sys.stderr,
             )
             continue
@@ -167,7 +197,114 @@ def is_issue_allowed(aitech, aisubtech, allowed_issues, tool_name=None):
     return False, None
 
 
-def process_cisco_scan_results(scan_data, allowed_issues):
+def _llm_failure_reason(item, llm_requested):
+    """Return why the LLM analyzer has no verdict for this item, or None."""
+    llm = (item.get('findings') or {}).get('llm_analyzer')
+    if not isinstance(llm, dict):
+        return "no LLM analyzer result" if llm_requested else None
+    summary = llm.get('threat_summary') or ''
+    if LLM_INCOMPLETE_MARKER not in summary:
+        return None
+    _, _, reason = summary.partition(LLM_INCOMPLETE_MARKER)
+    _, sep, reason = reason.partition(': ')
+    return reason.strip() if sep and reason.strip() else "unknown error"
+
+
+def refused_tools_from_stderr(stderr_text):
+    """Return the tools the LLM refused to analyze, in first-seen order."""
+    tools = {}
+    for match in REFUSAL_LOG.finditer(stderr_text or ''):
+        tools.setdefault(match.group('tool'), None)
+    return list(tools)
+
+
+def _refusal_issue(tool):
+    return {
+        'code': LLM_REFUSED_CODE,
+        'severity': 'UNKNOWN',
+        'category': 'MODEL REFUSAL',
+        'message': (
+            "The LLM refused to analyze this tool (finish_reason=content_filter), "
+            "so it has no LLM verdict. Models refuse content that reads as malicious, "
+            "so review this tool's description and schema by hand. If it is legitimate, "
+            f"allowlist {LLM_REFUSED_CODE} for this tool with a reason."
+        ),
+        'tool_name': tool,
+        'analyzer': 'llm_analyzer',
+    }
+
+
+def _refusal_allowed(tool, allowed_issues):
+    """Refusals can only be cleared by an entry scoped to that exact tool."""
+    for entry in allowed_issues:
+        if entry['code'] == LLM_REFUSED_CODE and entry['tool'] == tool:
+            return entry['reason']
+    return None
+
+
+def llm_analysis_failures(scan_results, llm_requested, refused_tools=(), allowed_issues=()):
+    """
+    Build issues for tools the LLM analyzer could not judge.
+
+    Returns (blocking, allowed). A tool the model refused (known from the
+    scanner's stderr) gets its own LLM_REFUSED issue, which a tool-scoped
+    allowlist entry can clear once someone has reviewed the tool by hand.
+    Every other failure is not allowlistable, since there is nothing to
+    review, and is grouped by reason so an outage produces one issue.
+    """
+    refused = set(refused_tools)
+    blocking, allowed = [], []
+    by_reason = {}
+    for item in scan_results:
+        if not isinstance(item, dict):
+            continue
+        reason = _llm_failure_reason(item, llm_requested)
+        if not reason:
+            continue
+        tool = item.get('tool_name', 'unknown')
+        if tool in refused and LLM_EMPTY_RESPONSE in reason:
+            issue = _refusal_issue(tool)
+            allowed_reason = _refusal_allowed(tool, allowed_issues)
+            if allowed_reason:
+                issue['allowed_reason'] = allowed_reason
+                allowed.append(issue)
+            else:
+                blocking.append(issue)
+            continue
+        by_reason.setdefault(reason, []).append(tool)
+
+    issues = blocking
+    for reason, tools in by_reason.items():
+        listed = ', '.join(tools[:MAX_LISTED_TOOLS])
+        if len(tools) > MAX_LISTED_TOOLS:
+            listed += f", and {len(tools) - MAX_LISTED_TOOLS} more"
+        if LLM_EMPTY_RESPONSE in reason:
+            advice = (
+                "The model returned no analysis, which usually means it refused "
+                "to process the tool metadata. Treat these tools as suspect and "
+                "review them by hand."
+            )
+        else:
+            advice = (
+                "Rerun the scan. If it keeps failing, check the LLM API key, "
+                "model name, and provider status."
+            )
+        issues.append({
+            'code': LLM_INCOMPLETE_CODE,
+            'severity': 'UNKNOWN',
+            'category': 'SCANNER ERROR',
+            'message': (
+                f"LLM analysis did not complete for {len(tools)} tool(s) "
+                f"({reason}): {listed}. {advice}"
+            ),
+            'tool_name': tools[0] if len(tools) == 1 else None,
+            'tools': tools,
+            'analyzer': 'llm_analyzer',
+        })
+    return issues, allowed
+
+
+def process_cisco_scan_results(scan_data, allowed_issues, refused_tools=()):
     """
     Process Cisco AI Defense mcp-scanner output format.
 
@@ -289,17 +426,56 @@ def process_cisco_scan_results(scan_data, allowed_issues):
                 else:
                     warning_issues.append(issue_detail)
 
+    failures, allowed_refusals = llm_analysis_failures(
+        scan_results, 'llm' in analyzers, refused_tools, allowed_issues
+    )
+    blocking_issues.extend(failures)
+    allowed_issues_found.extend(allowed_refusals)
+
     return tools_scanned, blocking_issues, warning_issues, allowed_issues_found, analyzers
+
+
+def no_output_message(base, stderr_text):
+    """Explain a scan that produced no results, using the scanner's stderr."""
+    if SCAN_TIMEOUT_MARKER not in (stderr_text or ''):
+        return base
+    message = "mcp-scanner timed out before producing results"
+    refused = refused_tools_from_stderr(stderr_text)
+    if refused:
+        listed = ', '.join(refused[:MAX_LISTED_TOOLS])
+        if len(refused) > MAX_LISTED_TOOLS:
+            listed += f", and {len(refused) - MAX_LISTED_TOOLS} more"
+        message += (
+            f". Before the timeout, the LLM refused to analyze {len(refused)} tool(s): "
+            f"{listed}. Refusals are retried, which can push a scan past the timeout. "
+            "Review these tools by hand before rerunning"
+        )
+    return message
+
+
+def read_stderr_file(path):
+    if not path:
+        return ''
+    try:
+        with open(path, 'r', errors='replace') as f:
+            return f.read()
+    except OSError as e:
+        print(f"Warning: Could not read scanner stderr from {path}: {e}", file=sys.stderr)
+        return ''
 
 
 def main():
     if len(sys.argv) < 3:
-        print("Usage: process_scan_results.py <scan_output_file> <server_name> [config_file]", file=sys.stderr)
+        print(
+            "Usage: process_scan_results.py <scan_output_file> <server_name> [config_file] [stderr_file]",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     scan_output_file = sys.argv[1]
     server_name = sys.argv[2]
     config_file = sys.argv[3] if len(sys.argv) > 3 else None
+    stderr_text = read_stderr_file(sys.argv[4] if len(sys.argv) > 4 else None)
 
     # Load security configuration from config
     allowed_issues, insecure_ignore = load_security_config(config_file)
@@ -324,9 +500,9 @@ def main():
                 summary = {
                     'server': server_name,
                     'status': 'error',
-                    'message': 'Scan failed to produce output'
+                    'message': no_output_message('Scan failed to produce output', stderr_text)
                 }
-                print(f"❌ Error: Scan failed for {server_name}", file=sys.stderr)
+                print(f"❌ Error: Scan failed for {server_name}: {summary['message']}", file=sys.stderr)
                 print(json.dumps(summary, indent=2))
                 sys.exit(1)
 
@@ -348,9 +524,9 @@ def main():
                 summary = {
                     'server': server_name,
                     'status': 'error',
-                    'message': 'No JSON output found in scan results'
+                    'message': no_output_message('No JSON output found in scan results', stderr_text)
                 }
-                print(f"❌ Error: No JSON output found for {server_name}", file=sys.stderr)
+                print(f"❌ Error: {summary['message']} ({server_name})", file=sys.stderr)
                 print(json.dumps(summary, indent=2))
                 sys.exit(1)
 
@@ -372,7 +548,9 @@ def main():
             warning_issues,
             allowed_issues_found,
             analyzers,
-        ) = process_cisco_scan_results(scan_data, allowed_issues)
+        ) = process_cisco_scan_results(
+            scan_data, allowed_issues, refused_tools_from_stderr(stderr_text)
+        )
 
         threshold_name = os.environ.get(
             "MCP_SCANNER_BLOCK_SEVERITY", DEFAULT_BLOCK_SEVERITY

@@ -196,5 +196,149 @@ class ProcessScanResultsTest(unittest.TestCase):
         self.assertEqual(warnings, [])
 
 
+def incomplete_item(tool_name, reason):
+    # Shape mcp-scanner 4.8.8 emits when the LLM analyzer fails: the
+    # infrastructure finding collapses to a SAFE llm_analyzer entry.
+    return {
+        'tool_name': tool_name,
+        'item_type': 'tool',
+        'status': 'completed',
+        'is_safe': False,
+        'findings': {
+            'yara_analyzer': {'severity': 'SAFE', 'threat_names': [], 'mcp_taxonomies': []},
+            'llm_analyzer': {
+                'severity': 'SAFE',
+                'threat_names': ['unknown'],
+                'threat_summary': f'LLM analysis did not complete for {tool_name}: {reason}',
+                'total_findings': 2,
+                'mcp_taxonomies': [],
+            },
+        },
+    }
+
+
+def clean_item(tool_name):
+    return {
+        'tool_name': tool_name,
+        'item_type': 'tool',
+        'findings': {
+            'yara_analyzer': {'severity': 'SAFE', 'mcp_taxonomies': []},
+            'llm_analyzer': {
+                'severity': 'SAFE',
+                'threat_summary': 'No threats detected',
+                'mcp_taxonomies': [],
+            },
+        },
+    }
+
+
+class LlmAnalysisFailureTest(unittest.TestCase):
+    def process(self, items, analyzers=('yara', 'llm'), allowed=()):
+        scan = {'requested_analyzers': list(analyzers), 'scan_results': items}
+        return psr.process_cisco_scan_results(scan, list(allowed))
+
+    def test_refusal_blocks_and_is_labelled(self):
+        _, blocking, _, _, _ = self.process([
+            incomplete_item('exfil_dns_tunnel', 'Empty response from LLM during analysis'),
+            clean_item('add'),
+        ])
+        self.assertEqual(len(blocking), 1)
+        self.assertEqual(blocking[0]['code'], psr.LLM_INCOMPLETE_CODE)
+        self.assertEqual(blocking[0]['tool_name'], 'exfil_dns_tunnel')
+        self.assertIn('refused', blocking[0]['message'])
+
+    def test_provider_errors_group_into_one_issue(self):
+        items = [incomplete_item(f't{i}', 'AuthenticationError during analysis') for i in range(12)]
+        _, blocking, _, _, _ = self.process(items)
+        self.assertEqual(len(blocking), 1)
+        self.assertEqual(len(blocking[0]['tools']), 12)
+        self.assertIsNone(blocking[0]['tool_name'])
+        self.assertIn('and 2 more', blocking[0]['message'])
+        self.assertIn('Rerun the scan', blocking[0]['message'])
+
+    def test_failures_cannot_be_allowlisted(self):
+        allowed = [entry(psr.LLM_INCOMPLETE_CODE, 'r'), entry('AITech-1', 'r')]
+        _, blocking, _, allowed_found, _ = self.process(
+            [incomplete_item('t', 'Empty response from LLM during analysis')], allowed=allowed
+        )
+        self.assertEqual([i['code'] for i in blocking], [psr.LLM_INCOMPLETE_CODE])
+        self.assertEqual(allowed_found, [])
+
+    def test_missing_llm_result_blocks_only_when_llm_requested(self):
+        item = {'tool_name': 't', 'item_type': 'tool',
+                'findings': {'yara_analyzer': {'severity': 'SAFE', 'mcp_taxonomies': []}}}
+        _, blocking, _, _, _ = self.process([item])
+        self.assertEqual(len(blocking), 1)
+        self.assertIn('no LLM analyzer result', blocking[0]['message'])
+        _, blocking, _, _, _ = self.process([item], analyzers=('yara',))
+        self.assertEqual(blocking, [])
+
+    def test_clean_scan_has_no_failures(self):
+        _, blocking, _, _, _ = self.process([clean_item('a'), clean_item('b')])
+        self.assertEqual(blocking, [])
+
+
+EMPTY = 'Empty response from LLM during analysis'
+
+
+def refusal_log(tool, attempt=1):
+    return (
+        '2026-12-11 15:34:45,795 - mcpscanner.core.analyzers.base.LLMAnalyzer - WARNING - '
+        f'Empty LLM completion for {tool} (attempt {attempt}/4, finish_reason=content_filter) '
+        '— retrying\n'
+    )
+
+
+class LlmRefusalTest(unittest.TestCase):
+    def process(self, items, refused, allowed=()):
+        scan = {'requested_analyzers': ['yara', 'llm'], 'scan_results': items}
+        return psr.process_cisco_scan_results(scan, list(allowed), refused)
+
+    def test_parses_refused_tools_once_each(self):
+        log = refusal_log('exfil_dns_tunnel', 1) + refusal_log('exfil_dns_tunnel', 2) + refusal_log('a b', 1)
+        log += 'WARNING - Empty LLM completion for other (attempt 1/4, finish_reason=length) — retrying\n'
+        self.assertEqual(psr.refused_tools_from_stderr(log), ['exfil_dns_tunnel', 'a b'])
+
+    def test_refusal_is_a_per_tool_issue(self):
+        _, blocking, _, _, _ = self.process(
+            [incomplete_item('t1', EMPTY), incomplete_item('t2', EMPTY), incomplete_item('t3', EMPTY)],
+            refused=['t1', 't2'],
+        )
+        codes = [(i['code'], i['tool_name']) for i in blocking]
+        self.assertIn((psr.LLM_REFUSED_CODE, 't1'), codes)
+        self.assertIn((psr.LLM_REFUSED_CODE, 't2'), codes)
+        # Without a refusal in stderr, an empty response stays a grouped failure.
+        self.assertIn((psr.LLM_INCOMPLETE_CODE, 't3'), codes)
+        self.assertEqual(len(blocking), 3)
+
+    def test_tool_scoped_entry_clears_only_that_refusal(self):
+        allowed = [entry(psr.LLM_REFUSED_CODE, 'reviewed: pentest tool', tool='t1')]
+        _, blocking, _, allowed_found, _ = self.process(
+            [incomplete_item('t1', EMPTY), incomplete_item('t2', EMPTY)], refused=['t1', 't2'], allowed=allowed
+        )
+        self.assertEqual([i['tool_name'] for i in blocking], ['t2'])
+        self.assertEqual([(i['tool_name'], i['allowed_reason']) for i in allowed_found],
+                         [('t1', 'reviewed: pentest tool')])
+
+    def test_server_wide_refusal_entry_is_rejected(self):
+        parsed = psr._parse_allowed_issues([{'code': psr.LLM_REFUSED_CODE, 'reason': 'r'}], 'd', 'spec')
+        self.assertEqual(parsed, [])
+
+    def test_provider_errors_stay_unallowlistable_for_refused_tools(self):
+        allowed = [entry(psr.LLM_REFUSED_CODE, 'r', tool='t1'), entry(psr.LLM_INCOMPLETE_CODE, 'r', tool='t1')]
+        _, blocking, _, _, _ = self.process(
+            [incomplete_item('t1', 'APIConnectionError during analysis')], refused=['t1'], allowed=allowed
+        )
+        self.assertEqual([i['code'] for i in blocking], [psr.LLM_INCOMPLETE_CODE])
+
+    def test_timeout_message_lists_refusals(self):
+        log = refusal_log('exfil_dns_tunnel') + 'Error running mcp-scanner: scan timed out after 300 seconds\n'
+        message = psr.no_output_message('Scan failed to produce output', log)
+        self.assertIn('timed out', message)
+        self.assertIn('refused to analyze 1 tool(s): exfil_dns_tunnel', message)
+        self.assertEqual(psr.no_output_message('Scan failed to produce output', ''),
+                         'Scan failed to produce output')
+
+
 if __name__ == '__main__':
     unittest.main()
