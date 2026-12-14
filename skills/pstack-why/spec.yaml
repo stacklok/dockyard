@@ -1,0 +1,18 @@
+# Cursor pstack why Skill
+# Source: https://github.com/cursor/plugins/tree/main/pstack/skills/why
+# Will publish as: ghcr.io/stacklok/dockyard/skills/pstack-why:0.1.0
+
+metadata:
+  name: pstack-why
+  description: Use for 'why does X work this way', 'why we picked Y', design rationale, regressions, postmortems,
+    or data-backed thresholds. Returns a cited read on decisions and tradeoffs. Use how for runtime behavior.
+
+spec:
+  repository: "https://github.com/cursor/plugins"
+  ref: "0a7e681e52d45436846fd182ca728e7d5b5f7435"  # main as of 2026-12-13
+  path: "pstack/skills/why"
+  version: "0.1.0"
+
+provenance:
+  repository_uri: "https://github.com/cursor/plugins"
+  repository_ref: "refs/heads/main"

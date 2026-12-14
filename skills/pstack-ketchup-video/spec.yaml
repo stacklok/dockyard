@@ -1,0 +1,18 @@
+# Cursor pstack ketchup-video Skill
+# Source: https://github.com/cursor/plugins/tree/main/pstack/skills/ketchup-video
+# Will publish as: ghcr.io/stacklok/dockyard/skills/pstack-ketchup-video:0.1.0
+
+metadata:
+  name: pstack-ketchup-video
+  description: Catch the user up like /ketchup, with a short subtitled video of slides for what happened
+    and the waiting calls as text under it. Use for /ketchup-video.
+
+spec:
+  repository: "https://github.com/cursor/plugins"
+  ref: "0a7e681e52d45436846fd182ca728e7d5b5f7435"  # main as of 2026-12-13
+  path: "pstack/skills/ketchup-video"
+  version: "0.1.0"
+
+provenance:
+  repository_uri: "https://github.com/cursor/plugins"
+  repository_ref: "refs/heads/main"

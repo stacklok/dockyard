@@ -1,0 +1,17 @@
+# Cursor pstack bro Skill
+# Source: https://github.com/cursor/plugins/tree/main/pstack/skills/bro
+# Will publish as: ghcr.io/stacklok/dockyard/skills/pstack-bro:0.1.0
+
+metadata:
+  name: pstack-bro
+  description: Restate the last message in plain human language, with no jargon.
+
+spec:
+  repository: "https://github.com/cursor/plugins"
+  ref: "0a7e681e52d45436846fd182ca728e7d5b5f7435"  # main as of 2026-12-13
+  path: "pstack/skills/bro"
+  version: "0.1.0"
+
+provenance:
+  repository_uri: "https://github.com/cursor/plugins"
+  repository_ref: "refs/heads/main"

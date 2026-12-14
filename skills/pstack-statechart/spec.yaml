@@ -1,0 +1,33 @@
+# Cursor pstack statechart Skill
+# Source: https://github.com/cursor/plugins/tree/main/pstack/skills/statechart
+# Will publish as: ghcr.io/stacklok/dockyard/skills/pstack-statechart:0.1.0
+
+metadata:
+  name: pstack-statechart
+  description: Check a TLA+ model with TLC or a Lean 4 proof and draw it as Mermaid. Report shortest bug
+    paths for TLA+, and plain-English lemma graphs, proof trees, gaps, failing steps, native code, and custom
+    axioms for Lean 4. Use for /statechart.
+
+spec:
+  repository: "https://github.com/cursor/plugins"
+  ref: "0a7e681e52d45436846fd182ca728e7d5b5f7435"  # main as of 2026-12-13
+  path: "pstack/skills/statechart"
+  version: "0.1.0"
+
+provenance:
+  repository_uri: "https://github.com/cursor/plugins"
+  repository_ref: "refs/heads/main"
+
+security:
+  allowed_issues:
+  - rule_id: COMMAND_INJECTION_JS_CHILD_PROCESS
+    reason: 'FP: legitimate local CLI invocations with explicit argv arrays (no shell). scripts/kill.ts:1
+      runs `taskkill` on Windows to stop a spawned worker process group; scripts/lean/run.ts:1 runs the
+      local Lean 4 toolchain to elaborate a theorem; scripts/run.ts:2 runs Java / TLA+ TLC (with pinned
+      sha256 checksum for tla2tools.jar) via `execFile`/`spawn`; scripts/statechart.ts:2 spawns its own
+      `worker.ts` subprocess for signal and timeout isolation.'
+  - rule_id: COMMAND_INJECTION_EVAL
+    reason: 'FP: regex matched the TypeScript function named `compile(...)` in scripts/pipeline.ts:57,
+      scripts/worker.ts:44, and scripts/test/{chart,differential,pipeline}.test.ts (lines 304, 383, 390,
+      177, 207, 228, 242, 254, 268). `compile` is a pure function that transforms parsed TLC model-checker
+      results into Mermaid chart IR and Markdown reports — not dynamic code evaluation.'
