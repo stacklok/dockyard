@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/cloudflare/skills"
   ref: "a1a43d22585ad23bc4e51dc45dd70be030315939"
   path: "skills/cloudflare"
-  version: "0.7.3"
+  version: "0.8.0"
 
 provenance:
   repository_uri: "https://github.com/cloudflare/skills"
