@@ -1,0 +1,19 @@
+# Cursor pstack principle-explain-the-number Skill
+# Source: https://github.com/cursor/plugins/tree/main/pstack/skills/principle-explain-the-number
+# Will publish as: ghcr.io/stacklok/dockyard/skills/pstack-principle-explain-the-number:0.1.0
+
+metadata:
+  name: pstack-principle-explain-the-number
+  description: 'Apply before you measure, and before you trust, report, or act on a number you measured:
+    a speedup, a regression, a throughput, a latency, or an eval result. Find what limits it, and rule out
+    that it measured something other than the work you think.'
+
+spec:
+  repository: "https://github.com/cursor/plugins"
+  ref: "0a7e681e52d45436846fd182ca728e7d5b5f7435"  # main as of 2026-12-13
+  path: "pstack/skills/principle-explain-the-number"
+  version: "0.1.0"
+
+provenance:
+  repository_uri: "https://github.com/cursor/plugins"
+  repository_ref: "refs/heads/main"

@@ -1,0 +1,20 @@
+# Cursor pstack show-me-your-work Skill
+# Source: https://github.com/cursor/plugins/tree/main/pstack/skills/show-me-your-work
+# Will publish as: ghcr.io/stacklok/dockyard/skills/pstack-show-me-your-work:0.1.0
+
+metadata:
+  name: pstack-show-me-your-work
+  description: 'Keep a reviewable decision trail for long-running or unattended work: a TSV log with one
+    row per decision (what, why, evidence, result). Local by default; commit it when a reviewer needs the
+    trail to trust the result. Use for /show-me-your-work, autonomous or multi-phase runs, or work a human
+    reviews after stepping away.'
+
+spec:
+  repository: "https://github.com/cursor/plugins"
+  ref: "0a7e681e52d45436846fd182ca728e7d5b5f7435"  # main as of 2026-12-13
+  path: "pstack/skills/show-me-your-work"
+  version: "0.1.0"
+
+provenance:
+  repository_uri: "https://github.com/cursor/plugins"
+  repository_ref: "refs/heads/main"

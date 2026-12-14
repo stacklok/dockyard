@@ -1,0 +1,18 @@
+# Cursor pstack principle-separate-before-serializing-shared-state Skill
+# Source: https://github.com/cursor/plugins/tree/main/pstack/skills/principle-separate-before-serializing-shared-state
+# Will publish as: ghcr.io/stacklok/dockyard/skills/pstack-principle-separate-before-serializing-shared-state:0.1.0
+
+metadata:
+  name: pstack-principle-separate-before-serializing-shared-state
+  description: Apply when concurrent actors might write to the same file, branch, key, or state object.
+    Eliminate the sharing first; serialize structurally only when one shared writer is a real invariant.
+
+spec:
+  repository: "https://github.com/cursor/plugins"
+  ref: "0a7e681e52d45436846fd182ca728e7d5b5f7435"  # main as of 2026-12-13
+  path: "pstack/skills/principle-separate-before-serializing-shared-state"
+  version: "0.1.0"
+
+provenance:
+  repository_uri: "https://github.com/cursor/plugins"
+  repository_ref: "refs/heads/main"
