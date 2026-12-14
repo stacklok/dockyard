@@ -12,7 +12,7 @@ spec:
   repository: "https://github.com/vercel-labs/agent-skills"
   ref: "18e8440f8e9eebe072fe1617bf19af957e942a97"  # main as of 2026-04-30
   path: "skills/vercel-cli-with-tokens"
-  version: "0.2.5"
+  version: "0.2.6"
 
 provenance:
   repository_uri: "https://github.com/vercel-labs/agent-skills"
