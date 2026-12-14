@@ -692,14 +692,16 @@ jobs:
   # If discover dies before resolving the pull request (for example the runner
   # is lost during setup), it has no head-sha output and never posts a pending
   # status. Fall back to the triggering head SHA so the pull request still shows
-  # a failed check instead of looking green with no scan at all.
+  # a failed check instead of looking green with no scan at all. When discover
+  # resolves the pull request but finds nothing to scan (deletion-only PRs),
+  # post success so a re-run replaces a failure from an earlier attempt.
   report-status:
     name: Report pull request status
     needs: [discover, scan, approve]
     if: >-
       always() && github.event.workflow_run.event == 'pull_request' &&
       ((needs.discover.result != 'success' && needs.discover.result != 'skipped') ||
-       needs.discover.outputs.scan-configs != '[]')
+       needs.discover.outputs.head-sha != '')
     runs-on: ubuntu-latest
     permissions:
       statuses: write
@@ -709,6 +711,7 @@ jobs:
         env:
           HEAD_SHA: ${{ needs.discover.outputs.head-sha || github.event.workflow_run.head_sha }}
           DISCOVER_RESULT: ${{ needs.discover.result }}
+          SCAN_CONFIGS: ${{ needs.discover.outputs.scan-configs }}
           APPROVE_RESULT: ${{ needs.approve.result }}
         with:
           script: |
@@ -719,6 +722,9 @@ jobs:
               description = 'All changed skills passed';
             } else if (process.env.DISCOVER_RESULT !== 'success') {
               description = 'Scan could not start; see the discover job';
+            } else if (process.env.SCAN_CONFIGS === '[]') {
+              state = 'success';
+              description = 'No skill specifications to scan';
             }
             await github.rest.repos.createCommitStatus({
               owner: context.repo.owner,
