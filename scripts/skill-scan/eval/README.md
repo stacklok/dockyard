@@ -56,7 +56,7 @@ for: `SKILL_SCANNER_LLM_API_KEY` is the key for *any* provider (there is no
 per-provider key var, hence `--key-file provider=path`), and older scanners
 sent `temperature` unconditionally, which GPT-5.x models reject, so the
 harness sets `SKILL_SCANNER_LLM_TEMPERATURE=none` (the scanner's
-omit-the-parameter sentinel) for gpt-5* models. Scanner 2.2.0 omits
+omit-the-parameter sentinel) for GPT-5 and later models. Scanner 2.2.0 omits
 temperature on its own for models that reject it (including Claude
 Sonnet 5.x), but only when `SKILL_SCANNER_LLM_TEMPERATURE` is unset, so the
 harness leaves it unset unless you pass `--temperature`.

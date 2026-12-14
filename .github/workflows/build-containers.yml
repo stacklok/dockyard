@@ -431,6 +431,9 @@ jobs:
           MCP_SCANNER_ENABLE_LLM: ${{ vars.MCP_SCANNER_ENABLE_LLM || 'false' }}
           MCP_SCANNER_LLM_API_KEY: ${{ secrets.MCP_SCANNER_LLM_API_KEY }}
           MCP_SCANNER_LLM_MODEL: ${{ vars.MCP_SCANNER_LLM_MODEL || '' }}
+          # Optional LLM gateway. Unset calls the provider directly. The key
+          # in MCP_SCANNER_LLM_API_KEY must belong to whichever is in use.
+          MCP_SCANNER_LLM_BASE_URL: ${{ vars.MCP_SCANNER_LLM_BASE_URL || '' }}
           # Claude Sonnet 5 thinks by default, and thinking tokens count
           # against this limit. At the scanner's 1000-token default, about 2%
           # of tools run out before the JSON verdict and the analysis fails.

@@ -278,11 +278,12 @@ export MCP_SCANNER_LLM_MODEL=ollama/llama2
 To enable LLM analysis in CI, configure these GitHub repository settings:
 
 **Secrets:**
-- `MCP_SCANNER_LLM_API_KEY`: Your LLM provider API key
+- `MCP_SCANNER_LLM_API_KEY`: API key for the LLM provider, or for the gateway when `MCP_SCANNER_LLM_BASE_URL` is set
 
 **Variables:**
 - `MCP_SCANNER_ENABLE_LLM`: Set to `true` to enable
 - `MCP_SCANNER_LLM_MODEL`: Model to use (currently `anthropic/claude-sonnet-5`; see [eval/README.md](eval/README.md) for how it was chosen)
+- `MCP_SCANNER_LLM_BASE_URL` (optional): LLM gateway endpoint, passed to LiteLLM as `api_base`. Leave unset to call the provider directly. For an Anthropic-flavor gateway, omit `/v1`: LiteLLM appends `/v1/messages`, so a base ending in `/v1` becomes `/v1/v1/messages`.
 
 ## See Also
 

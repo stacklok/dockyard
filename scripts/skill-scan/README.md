@@ -44,6 +44,8 @@ Optional environment variables:
 | `SKILL_SCANNER_USE_LLM` | `true` enables `--use-llm`. Requires `SKILL_SCANNER_LLM_API_KEY`. The meta-analyzer (`--enable-meta`) is intentionally off because it made the blocking decision nondeterministic. |
 | `SKILL_SCANNER_LLM_API_KEY` | API key for the LLM analyzer (works for OpenAI/Anthropic/Azure/Bedrock/Vertex/Gemini/OpenRouter via LiteLLM). |
 | `SKILL_SCANNER_LLM_MODEL` | Model id (e.g. `openai/gpt-6.1-terra`, which CI uses, or `ollama/llama3`). Defaults to the scanner's built-in model. |
+| `SKILL_SCANNER_LLM_TEMPERATURE` | Sampling temperature, or `none` to omit the parameter. CI passes the repo variable of the same name, currently `none`, because GPT-5 and later models reject `temperature`. The value is part of the skill scan identity. |
+| `SKILL_SCANNER_LLM_BASE_URL` | OpenAI- or Anthropic-compatible gateway endpoint, passed to LiteLLM as `api_base`. Unset calls the provider directly. For an OpenAI-flavor gateway, include the `/v1` (LiteLLM appends `/chat/completions`). CI reads it from the repo variable of the same name. |
 | `SKILL_SCANNER_LLM_CONSENSUS_RUNS` | Integer >1 enables majority-vote consensus across N LLM runs. Multiplies LLM cost; off by default. |
 | `SKILL_SCANNER_POLICY` | Overrides the `quiet` policy preset (e.g. `balanced`). For the eval harness; CI doesn't set it. |
 

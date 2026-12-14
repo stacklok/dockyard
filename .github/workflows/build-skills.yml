@@ -487,7 +487,7 @@ jobs:
           CONFIG_FILE: ${{ matrix.config }}
           LLM_CONSENSUS_RUNS: '3'
           LLM_MODEL: ${{ vars.SKILL_SCANNER_LLM_MODEL }}
-          LLM_TEMPERATURE: ${{ contains(vars.SKILL_SCANNER_LLM_MODEL, 'gpt-5') && 'none' || vars.SKILL_SCANNER_LLM_TEMPERATURE }}
+          LLM_TEMPERATURE: ${{ vars.SKILL_SCANNER_LLM_TEMPERATURE }}
           SCANNER_VERSION: ${{ steps.install-deps.outputs.scanner_version }}
           SKILL_NAME: ${{ steps.meta.outputs.skill_name }}
           USE_LLM: ${{ vars.SKILL_SCANNER_USE_LLM || 'true' }}
@@ -637,7 +637,10 @@ jobs:
           SKILL_SCANNER_USE_LLM: ${{ vars.SKILL_SCANNER_USE_LLM || 'true' }}
           SKILL_SCANNER_LLM_API_KEY: ${{ secrets.SKILL_SCANNER_LLM_API_KEY }}
           SKILL_SCANNER_LLM_MODEL: ${{ vars.SKILL_SCANNER_LLM_MODEL }}
-          SKILL_SCANNER_LLM_TEMPERATURE: ${{ contains(vars.SKILL_SCANNER_LLM_MODEL, 'gpt-5') && 'none' || vars.SKILL_SCANNER_LLM_TEMPERATURE }}
+          # Optional LLM gateway. Unset calls the provider directly. The key
+          # in SKILL_SCANNER_LLM_API_KEY must belong to whichever is in use.
+          SKILL_SCANNER_LLM_BASE_URL: ${{ vars.SKILL_SCANNER_LLM_BASE_URL || '' }}
+          SKILL_SCANNER_LLM_TEMPERATURE: ${{ vars.SKILL_SCANNER_LLM_TEMPERATURE }}
           SKILL_SCANNER_LLM_CONSENSUS_RUNS: '3'
           SOURCE_DIR: ${{ steps.fallback-source.outputs.source_dir }}
           SKILL_NAME: ${{ steps.meta.outputs.skill_name }}
