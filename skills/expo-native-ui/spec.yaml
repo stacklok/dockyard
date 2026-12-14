@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/expo/skills"
   ref: "6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f"  # main as of 2026-10-08
   path: "plugins/expo/skills/expo-native-ui"
-  version: "0.2.1"
+  version: "0.2.2"
 
 provenance:
   repository_uri: "https://github.com/expo/skills"
