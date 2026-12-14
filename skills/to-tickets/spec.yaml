@@ -9,9 +9,9 @@ metadata:
 
 spec:
   repository: "https://github.com/mattpocock/skills"
-  ref: "3e16bfae7f8810fc16e49adce5e7fe0773c79762"  # main as of 2026-08-06
+  ref: "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf"  # main as of 2026-08-06
   path: "skills/engineering/to-tickets"
-  version: "0.4.8"
+  version: "0.4.9"
 
 provenance:
   repository_uri: "https://github.com/mattpocock/skills"
