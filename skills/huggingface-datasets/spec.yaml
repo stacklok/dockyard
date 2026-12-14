@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/huggingface/skills"
   ref: "b6c2970abe68217cdca8236c92c1cb82cbb1b0c7"  # main as of 2026-04-16
   path: "skills/huggingface-datasets"
-  version: "0.3.7"
+  version: "0.3.8"
 
 provenance:
   repository_uri: "https://github.com/huggingface/skills"
