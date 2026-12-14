@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/trailofbits/skills"
   ref: "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5"
   path: "plugins/agentic-actions-auditor/skills/agentic-actions-auditor"
-  version: "0.3.5"
+  version: "0.3.6"
 
 provenance:
   repository_uri: "https://github.com/trailofbits/skills"
