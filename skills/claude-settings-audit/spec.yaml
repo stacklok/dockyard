@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/getsentry/skills"
   ref: "c6bfe453920f579a497019f3b03e8adbf182c32d"  # main as of 2026-04-20
   path: "skills/claude-settings-audit"
-  version: "0.6.1"
+  version: "0.7.0"
 
 provenance:
   repository_uri: "https://github.com/getsentry/skills"
