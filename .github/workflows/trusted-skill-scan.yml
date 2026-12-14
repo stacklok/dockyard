@@ -689,12 +689,17 @@ jobs:
           path: trusted-scan-identity.json
           retention-days: 30
 
+  # If discover dies before resolving the pull request (for example the runner
+  # is lost during setup), it has no head-sha output and never posts a pending
+  # status. Fall back to the triggering head SHA so the pull request still shows
+  # a failed check instead of looking green with no scan at all.
   report-status:
     name: Report pull request status
     needs: [discover, scan, approve]
     if: >-
-      always() && needs.discover.outputs.head-sha != '' &&
-      (needs.discover.result == 'failure' || needs.discover.outputs.scan-configs != '[]')
+      always() && github.event.workflow_run.event == 'pull_request' &&
+      ((needs.discover.result != 'success' && needs.discover.result != 'skipped') ||
+       needs.discover.outputs.scan-configs != '[]')
     runs-on: ubuntu-latest
     permissions:
       statuses: write
@@ -702,7 +707,7 @@ jobs:
       - name: Publish final commit status
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
-          HEAD_SHA: ${{ needs.discover.outputs.head-sha }}
+          HEAD_SHA: ${{ needs.discover.outputs.head-sha || github.event.workflow_run.head_sha }}
           DISCOVER_RESULT: ${{ needs.discover.result }}
           APPROVE_RESULT: ${{ needs.approve.result }}
         with:
@@ -712,7 +717,7 @@ jobs:
             if (process.env.APPROVE_RESULT === 'success') {
               state = 'success';
               description = 'All changed skills passed';
-            } else if (process.env.DISCOVER_RESULT === 'failure') {
+            } else if (process.env.DISCOVER_RESULT !== 'success') {
               description = 'Scan could not start; see the discover job';
             }
             await github.rest.repos.createCommitStatus({
