@@ -54,11 +54,12 @@ Decide whether the finding is a false positive (for example, a tool that reads t
 On every MCP server bump, check whether the release notes or the scanned tool list show removed or renamed tools, then compare them against `security.allowed_issues`:
 
 - **Entry whose `tool` no longer exists**: remove it.
-- **`reason` text that names removed tools or an old "verified in" version**: update the text, as long as the rationale itself still holds. For example, #1397 left an entry that still mentioned `scrape_as_markdown` after v5 removed it.
+- **`reason` text that names removed tools**: drop those mentions, as long as the rationale itself still holds. For example, #1397 left an entry that still mentioned `scrape_as_markdown` after v5 removed it.
+- **`reason` text that says "verified in" an older version**: leave the version as it is. It records when a maintainer last checked the entry, and you haven't done that check. Note in your PR comment that the entry wasn't re-verified for the new version.
 - **Tool that appears to be renamed**: don't move the entry's `tool` to the new name yourself. The renamed tool's code or description may have changed, so it's a new allowlist decision. Propose it under the ground rules above.
 - **Rationale that no longer holds** (the tool now does something different from what the `reason` describes): don't rewrite it yourself. Comment with what changed and let a maintainer decide.
 
-Removing entries and rewording `reason` text don't widen what's accepted, so those two don't need approval.
+Removing entries and dropping mentions of removed tools don't widen what's accepted, so those two don't need approval.
 
 ## Skill bumps (`skills/`)
 
