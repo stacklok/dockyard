@@ -9,9 +9,9 @@ metadata:
 
 spec:
   repository: "https://github.com/getsentry/skills"
-  ref: "a582c51ee29d0f35e6ac321340796f77d43da733"  # main as of 2026-04-20
+  ref: "c6bfe453920f579a497019f3b03e8adbf182c32d"  # main as of 2026-04-20
   path: "skills/skill-scanner"
-  version: "0.6.1"
+  version: "0.7.0"
 
 provenance:
   repository_uri: "https://github.com/getsentry/skills"
@@ -33,3 +33,5 @@ security:
       reason: "FP: references/dangerous-code-patterns.md:86, :143, and :149 are example malicious patterns (`eval(user_input)`, base64 and rot13 obfuscated `exec`) that the skill teaches detection of. The skill documents the pattern it hunts; it does not execute it."
     - rule_id: DATA_EXFIL_SENSITIVE_FILE_GLOB
       reason: "FP: scripts/scan_skill.py:475 globs `*.png` inside the skill directory under review to parse PNG text chunks for hidden metadata. Local read-only inspection of the scanned skill, with no network transmission."
+    - rule_id: LLM_UNAUTHORIZED_TOOL_USE
+      reason: "FP: SKILL.md:48-54 (Phase 2) runs the skill's own bundled scripts/scan_skill.py against the target skill before Phase 6 'Script Analysis'. Phase 6 reviews the target skill's scripts, not the bundled scanner. scan_skill.py is a read-only static analyzer (stdlib plus pyyaml): it writes no files and makes no network or subprocess calls; its subprocess/requests strings are regex patterns it searches for. First reported at ref c6bfe45 (#1378) on content unchanged from the previous ref. Re-triage on every spec.ref bump: this entry matches any LLM_UNAUTHORIZED_TOOL_USE finding for this skill."
