@@ -16,3 +16,8 @@ spec:
 provenance:
   repository_uri: "https://github.com/trailofbits/skills"
   repository_ref: "refs/heads/main"
+
+security:
+  allowed_issues:
+    - rule_id: LLM_UNAUTHORIZED_TOOL_USE
+      reason: "FP: references/php.md:178 suggests `php -d opcache.enable_cli=1 -d opcache.opt_debug_level=0x10000 crypto.php` as a manual way to view OPcache opcodes, which runs the file's top-level code. The packaged skill ships no scripts and never runs this itself; it is a troubleshooting tip for the user's own file. First reported at ref c8b8821 (#1387) on content unchanged from the previously published ref. Note this entry matches any LLM_UNAUTHORIZED_TOOL_USE finding for this skill."
