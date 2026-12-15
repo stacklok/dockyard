@@ -335,7 +335,7 @@ jobs:
           SCANNER_VERSION: ${{ steps.scanner.outputs.version }}
           USE_LLM: ${{ vars.SKILL_SCANNER_USE_LLM || 'true' }}
           LLM_MODEL: ${{ vars.SKILL_SCANNER_LLM_MODEL }}
-          LLM_TEMPERATURE: ${{ contains(vars.SKILL_SCANNER_LLM_MODEL, 'gpt-5') && 'none' || vars.SKILL_SCANNER_LLM_TEMPERATURE }}
+          LLM_TEMPERATURE: ${{ vars.SKILL_SCANNER_LLM_TEMPERATURE }}
         run: |
           set -euo pipefail
           WORKFLOW_SHA256=$(sha256sum .github/workflows/trusted-skill-scan.yml | cut -d' ' -f1)
@@ -478,7 +478,10 @@ jobs:
           SKILL_SCANNER_USE_LLM: ${{ vars.SKILL_SCANNER_USE_LLM || 'true' }}
           SKILL_SCANNER_LLM_API_KEY: ${{ secrets.SKILL_SCANNER_LLM_API_KEY }}
           SKILL_SCANNER_LLM_MODEL: ${{ vars.SKILL_SCANNER_LLM_MODEL }}
-          SKILL_SCANNER_LLM_TEMPERATURE: ${{ contains(vars.SKILL_SCANNER_LLM_MODEL, 'gpt-5') && 'none' || vars.SKILL_SCANNER_LLM_TEMPERATURE }}
+          # Optional LLM gateway. Unset calls the provider directly. The key
+          # in SKILL_SCANNER_LLM_API_KEY must belong to whichever is in use.
+          SKILL_SCANNER_LLM_BASE_URL: ${{ vars.SKILL_SCANNER_LLM_BASE_URL || '' }}
+          SKILL_SCANNER_LLM_TEMPERATURE: ${{ vars.SKILL_SCANNER_LLM_TEMPERATURE }}
           SKILL_SCANNER_LLM_CONSENSUS_RUNS: '3'
           SOURCE_DIR: ${{ steps.checkout-source.outputs.source-dir }}
           SKILL_NAME: ${{ steps.source.outputs.skill-name }}
@@ -588,7 +591,7 @@ jobs:
           SKILL_NAME: ${{ steps.source.outputs.skill-name }}
           USE_LLM: ${{ vars.SKILL_SCANNER_USE_LLM || 'true' }}
           LLM_MODEL: ${{ vars.SKILL_SCANNER_LLM_MODEL }}
-          LLM_TEMPERATURE: ${{ contains(vars.SKILL_SCANNER_LLM_MODEL, 'gpt-5') && 'none' || vars.SKILL_SCANNER_LLM_TEMPERATURE }}
+          LLM_TEMPERATURE: ${{ vars.SKILL_SCANNER_LLM_TEMPERATURE }}
         run: |
           set -euo pipefail
           if [ "$USE_LLM" = true ]; then
