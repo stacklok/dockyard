@@ -24,7 +24,8 @@ Most PRs here are Renovate bumps. Work out which kind of bump the PR is from the
 A new version can pull in a transitive dependency with a fixable High or Critical vulnerability. A dependency override (`spec.overrides` for npx, `spec.constraints` for uvx) can often fix it. See "Dependency Overrides and Constraints" in `docs/adding-servers.md`.
 
 - Only use an override when it doesn't change the server's behavior. Avoid crossing a major version unless you've confirmed the server only uses APIs the new major still supports.
-- Don't just take the advisory's first patched version. Check each advisory's full vulnerable range (`gh api advisories/<GHSA-ID>`) so the pin doesn't land in a different advisory, and cap the upper bound if a newer major exists.
+- Don't just take the advisory's first patched version. Check each advisory's full vulnerable range (`gh api advisories/<GHSA-ID>`) so the pin doesn't land in a different advisory.
+- npx `spec.overrides[].version` must be a single exact version (for example `1.26.0`), never a range. The Dependency Override Check can't parse ranges and reports an error for the whole server. For uvx `spec.constraints`, cap the upper bound if a newer major exists (for example `mcp[cli]>=1.28.1,<2`).
 - Confirm the server still starts and lists its tools with the override applied. A successful build or import isn't enough. The MCP security scan normally checks this for you, but not for servers with `security.insecure_ignore: true`, which need a manual check.
 - The `reason` must name the advisory, why the upstream range can't reach the fix, and how you checked compatibility.
 - If no safe override exists, comment with what you found and leave it for a maintainer.
@@ -35,7 +36,7 @@ When a PR changes an npx spec that has `spec.overrides`, the release app posts a
 
 - **`without override: not in tree`**: upstream no longer depends on the package. Remove the override.
 - **`without override:` lists the pinned version or newer** (every listed version is at or above the pin): upstream has caught up. Remove the override.
-- **Pin lowers a version** (marked **Lowers**, `override-downgrade` label): the override pulls the dependency below what upstream now resolves. Remove it, or raise the pin if an older copy elsewhere in the tree still needs it.
+- **Pin lowers a version** (marked **Lowers**, `override-downgrade` label): the override pulls one copy of the dependency below what upstream now resolves. Read the override's `reason` first. A downgrade can be deliberate, for example pinning the last patched release of an older major because another copy needs that major. If the `reason` explains a deliberate downgrade that still holds, leave the pin and mention it in your comment. Otherwise remove the pin, or raise it within the same major if a copy still needs it. Never raise a pin across a major version.
 
 Example: in #1397, `@brightdata/mcp` 5.0.0 dropped `@modelcontextprotocol/sdk` (`not in tree`) and moved to zod 4 (`zod` pinned `4.6.7`; without override: `4.6.7`). Both overrides were removable, even though the comment showed ✅.
 
@@ -52,9 +53,12 @@ Decide whether the finding is a false positive (for example, a tool that reads t
 
 On every MCP server bump, check whether the release notes or the scanned tool list show removed or renamed tools, then compare them against `security.allowed_issues`:
 
-- **Entry whose `tool` no longer exists**: remove it, or update `tool` if the tool was only renamed.
-- **`reason` text that names removed tools or an old "verified in" version**: update the text, as long as the rationale itself still holds. For example, #1397 left an entry that still mentioned `scrape_as_markdown` after v5 removed it. These edits don't change what risk is accepted, so they don't need approval.
+- **Entry whose `tool` no longer exists**: remove it.
+- **`reason` text that names removed tools or an old "verified in" version**: update the text, as long as the rationale itself still holds. For example, #1397 left an entry that still mentioned `scrape_as_markdown` after v5 removed it.
+- **Tool that appears to be renamed**: don't move the entry's `tool` to the new name yourself. The renamed tool's code or description may have changed, so it's a new allowlist decision. Propose it under the ground rules above.
 - **Rationale that no longer holds** (the tool now does something different from what the `reason` describes): don't rewrite it yourself. Comment with what changed and let a maintainer decide.
+
+Removing entries and rewording `reason` text don't widen what's accepted, so those two don't need approval.
 
 ## Skill bumps (`skills/`)
 
@@ -74,7 +78,7 @@ Track upstream. Older published versions stay in GHCR, so there's no need to kee
 - **Renamed**: rename `skills/<old-name>/` to match, and update `metadata.name`, `spec.path`, and the header comment in `spec.yaml`. If the new name could collide with another skill in the flat `skills/` namespace, apply the vendor prefix that the upstream's other skills already use (see "Naming collisions" in `AGENTS.md`).
 - **Removed**: delete `skills/<name>/`.
 
-After any of these, run `go run ./cmd/skillversionbump --base origin/main --write` and `task validate-skill -- skills/<name>` for each skill you touched. In your progress comment, link the upstream commit that made the change.
+For a moved skill, run `go run ./cmd/skillversionbump --base origin/main --write` and `task validate-skill -- skills/<name>`. For a renamed skill, run only `task validate-skill -- skills/<new-name>`. `skillversionbump` treats the renamed spec as a new file and skips it, so keep the `spec.version` the release app already bumped. A removed skill needs neither command. In your progress comment, link the upstream commit that made the change.
 
 ## Other PRs (Go modules, toolhive, GitHub Actions, dockhand, CI scripts)
 
