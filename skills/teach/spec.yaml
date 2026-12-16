@@ -9,7 +9,7 @@ metadata:
 
 spec:
   repository: "https://github.com/mattpocock/skills"
-  ref: "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf"  # main as of 2026-08-06
+  ref: "0cf239c83ccd814b53e8d526dd7bef0e9a49aca3"  # main as of 2026-08-06
   path: "skills/productivity/teach"
   version: "0.4.9"
 
