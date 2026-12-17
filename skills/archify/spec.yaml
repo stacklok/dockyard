@@ -1,0 +1,53 @@
+# Archify Skill
+# Validated architecture, workflow, sequence, ERD and other diagrams as standalone HTML.
+# Source: https://github.com/tt-a1i/archify
+# Will publish as: ghcr.io/stacklok/dockyard/skills/archify:0.1.0
+
+metadata:
+  name: archify
+  description: "Create validated architecture, workflow, sequence, data-flow, lifecycle/state, ERD, class, tree, timeline, and waterfall diagrams as explorable standalone HTML with dark/light themes, motion and image/SVG/WebM export. Accept requirements or Mermaid and trace repository evidence for code-backed diagrams. Use when visualizing systems, API calls, pipelines, schemas, histories, timings, or everyday steps and relationships. Investigate repository architecture, coupling and refactoring scope with Code Analysis. Add guided stories and video to native diagrams. For page or explainer requests (做成一页, 用页面讲), turn the answer into a one-page Explainer with the conclusion first, structured panels, native diagrams and charts. By default, briefly offer a page for a complex flow, diagnosis, comparison or test/review report and generate only on request. Set [archify explainer: on-demand] to silence offers or [archify explainer: proactive] to generate for eligible answers unasked. Not for dashboards."
+
+spec:
+  repository: "https://github.com/tt-a1i/archify"
+  ref: "9045d28304f325409b5170198633bb653fc203b9"  # v3.3.5
+  path: "archify"
+  version: "0.1.0"
+
+provenance:
+  repository_uri: "https://github.com/tt-a1i/archify"
+  repository_ref: "refs/heads/main"
+
+security:
+  allowed_issues:
+    - rule_id: COMMAND_INJECTION_JS_CHILD_PROCESS
+      reason: |
+        FP: the archify CLI starts node, git, gh, headless Chrome and the OS
+        file opener through child_process, e.g. bin/finalize.mjs,
+        bin/delivery-update.mjs:77, explainer/sources.mjs:72 and
+        pr/attach-common.mjs:17. Every call passes an argv array to
+        spawn/spawnSync; there is no `shell: true` and no execSync outside
+        test/ and vendor/. Rendering, browser checks and export need these
+        processes. tt-a1i/archify @9045d28304f325409b5170198633bb653fc203b9.
+    - rule_id: COMMAND_INJECTION_EVAL
+      reason: |
+        FP: `compile(` is the renderer's own layout function
+        (renderers/dataflow/dataflow-compiler.mjs:107-132,
+        renderers/shared/reference-repair.mjs:154) and a parser call inside
+        the generated bundle modules/code-analysis/vendor/deps.cjs. `eval(`
+        appears only as fixture source strings in
+        modules/code-analysis/test/calls.test.mjs:368 and
+        test/ts-upstream-alignment.test.mjs:185, which the analyzer parses
+        and never executes.
+    - rule_id: COMMAND_INJECTION_JS_FUNCTION_CONSTRUCTOR
+      reason: |
+        FP: Function constructors inside the generated bundle
+        modules/code-analysis/vendor/deps.cjs (lines 50, 10127, 15642), built
+        by scripts/build-vendor.mjs from ajv, lodash, chevrotain and other
+        packages listed with their licenses in vendor/LICENSES.txt. No
+        archify code builds functions from strings.
+    - rule_id: YARA_prompt_injection_generic
+      reason: |
+        FP: the YARA rule matched a JavaScript variable named `internalOnly`
+        in modules/code-analysis/overlay/inject.mjs:250 and :266, which
+        reports whether an import cycle stays inside one component. No
+        instructions to the model.
