@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/kepano/obsidian-skills"
   ref: "43d0e1faa2c671b07264cfd5e2406d6f5745eba5"  # main as of 2026-04-02
   path: "plugins/obsidian/skills/json-canvas"
-  version: "0.1.6"
+  version: "0.1.7"
 
 provenance:
   repository_uri: "https://github.com/kepano/obsidian-skills"
