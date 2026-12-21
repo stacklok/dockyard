@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/pulumi/agent-skills"
   ref: "fe195529bcd970fcb0da6c8714baa50f6761dda1"
   path: "pulumi/skills/pulumi-best-practices"
-  version: "0.1.16"
+  version: "0.1.17"
 
 provenance:
   repository_uri: "https://github.com/pulumi/agent-skills"
