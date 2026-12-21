@@ -9,7 +9,7 @@ metadata:
 
 spec:
   repository: "https://github.com/tt-a1i/archify"
-  ref: "9045d28304f325409b5170198633bb653fc203b9"  # v3.3.5
+  ref: "35b223035dc0f99287838ed3d51f9ac373877ffe"  # v3.3.5
   path: "archify"
   version: "0.1.0"
 
