@@ -22,8 +22,11 @@
 #     for a skill that was published after passing a scan. A missing tag
 #     means its own publish never completed, and a core rebuild must not be
 #     what first publishes it.
-#   - Registry lookup fails for another reason (after retries): the script
-#     exits non-zero rather than guessing.
+#   - Registry lookup fails for another reason (after retries): dropped with
+#     a warning, same as unpublished. Republishing without seeing the
+#     published digest would be a guess, and failing the script would block
+#     publishing the skills whose own spec changed. The next core rebuild
+#     checks it again.
 #
 # Requires docker with buildx (preinstalled on GitHub-hosted runners) and yq.
 set -euo pipefail
@@ -60,7 +63,9 @@ check_one() {
       remote=$(tr -d '"' <<<"$remote")
       break
     fi
-    if grep -q 'not found' "$out.err"; then
+    # GHCR words a missing package or tag differently depending on whether
+    # the package exists and is readable by the token.
+    if grep -qiE 'not found|manifest unknown|name unknown|404' "$out.err"; then
       echo "unpublished $spec $ref" > "$out"
       return 0
     fi
@@ -108,11 +113,8 @@ summary differs | while read -r _ spec detail; do
   echo "Changed: ${spec} (${detail})" >&2
 done
 
-if [ -n "$(summary lookupfail)" ]; then
-  summary lookupfail | while read -r _ spec detail; do
-    echo "::error title=Registry lookup failed::${spec}: ${detail}" >&2
-  done
-  exit 1
-fi
+summary lookupfail | while read -r _ spec detail; do
+  echo "::warning title=Registry lookup failed::${spec}: ${detail} Skipping its rebuild; the next core rebuild checks it again." >&2
+done
 
 { summary differs; summary buildfail; } | awk '{print $2}' | sort
