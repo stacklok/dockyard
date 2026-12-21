@@ -25,11 +25,17 @@
 #     for a skill that was published after passing a scan. A missing tag
 #     means its own publish never completed, and a core rebuild must not be
 #     what first publishes it.
-#   - Registry lookup fails for another reason (after retries): dropped with
-#     a warning, same as unpublished. Republishing without seeing the
+#   - Registry lookup fails for another reason, or returns something that is
+#     not a sha256 digest (after retries for errors): dropped with a warning,
+#     same as unpublished. Republishing without seeing the
 #     published digest would be a guess, and failing the script would block
 #     publishing the skills whose own spec changed. The next core rebuild
 #     checks it again.
+#
+# A matching digest does not prove the release is complete: if an earlier
+# publish pushed the artifact but failed during signing or attestation, this
+# filter still drops the skill. Recover those by re-running the original
+# publish for that skill.
 #
 # Skipping is for isolated failures. Two patterns point at a systemic
 # problem (broken registry login, missing packages: read, an outage, a wrong
@@ -72,6 +78,12 @@ check_one() {
   while :; do
     if remote=$(docker buildx imagetools inspect "$ref" --format '{{json .Manifest.Digest}}' 2>"$out.err"); then
       remote=$(tr -d '"' <<<"$remote")
+      # An exit-0 reply that is not a digest (empty, "null", a changed output
+      # format) must not count as resolved, or every skill would look changed.
+      if [[ ! "$remote" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+        echo "lookupfail $spec registry returned an invalid digest: ${remote:-<empty>}" > "$out"
+        return 0
+      fi
       break
     fi
     # GHCR words a missing package or tag differently depending on whether
