@@ -11,9 +11,9 @@ metadata:
 
 spec:
   repository: "https://github.com/huggingface/skills"
-  ref: "b6c2970abe68217cdca8236c92c1cb82cbb1b0c7"  # main as of 2026-04-16
+  ref: "a36995947892afcd42e27f168c9d9962f54ff273"  # main as of 2026-04-16
   path: "skills/huggingface-vision-trainer"
-  version: "0.3.7"
+  version: "0.4.0"
 
 provenance:
   repository_uri: "https://github.com/huggingface/skills"
