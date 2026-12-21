@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/tt-a1i/archify"
   ref: "35b223035dc0f99287838ed3d51f9ac373877ffe"  # v3.3.5
   path: "archify"
-  version: "0.1.0"
+  version: "0.2.0"
 
 provenance:
   repository_uri: "https://github.com/tt-a1i/archify"
