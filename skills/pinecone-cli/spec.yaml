@@ -16,3 +16,8 @@ spec:
 provenance:
   repository_uri: "https://github.com/pinecone-io/skills"
   repository_ref: "refs/heads/main"
+
+security:
+  allowed_issues:
+    - rule_id: PG_PII_CREDENTIAL_HARVESTING
+      reason: "FP: references/troubleshooting.md:17 tells the user to run the Pinecone CLI's own `pc auth login` command to re-authenticate. It is login guidance for a CLI the user already runs; the skill never asks the user for credentials or sends them anywhere."
