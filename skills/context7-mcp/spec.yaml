@@ -10,7 +10,7 @@ metadata:
 
 spec:
   repository: "https://github.com/upstash/context7"
-  ref: "bd79dd99ee929d0dacd0265d69255c8955529b11"  # master as of 2026-08-11
+  ref: "c06841ef69327d3007203e249266ce7597d96f79"  # master as of 2026-08-11
   path: "skills/context7-mcp"
   version: "0.3.11"
 
