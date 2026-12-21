@@ -10,9 +10,9 @@ metadata:
 
 spec:
   repository: "https://github.com/pinecone-io/skills"
-  ref: "0a66ba4e21400356a37b9b6a8c564582e20e00cc"  # main as of 2026-03-11
+  ref: "1ff313d07ed727fc0f788b72850ba3d5c22c9ef0"  # main as of 2026-03-11
   path: "skills/pinecone-query"
-  version: "0.2.4"
+  version: "0.2.5"
 
 provenance:
   repository_uri: "https://github.com/pinecone-io/skills"
