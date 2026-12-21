@@ -9,9 +9,9 @@ metadata:
 
 spec:
   repository: "https://github.com/microsoft/skills"
-  ref: "97ff865966d669c47be27703977f30df64d3533b"  # main as of 2026-10-08
+  ref: "a50fc3f32c922763fef923d8ce4623fd5badbf73"  # main as of 2026-10-08
   path: ".github/skills/skill-creator"
-  version: "0.1.5"
+  version: "0.1.6"
 
 provenance:
   repository_uri: "https://github.com/microsoft/skills"
