@@ -21,3 +21,5 @@ security:
   allowed_issues:
     - rule_id: LLM_PROMPT_INJECTION
       reason: "Accepted risk: SKILL.md:6 says the current Gemini API rules override stale training data. This pre-existing instruction is scoped to model and SDK freshness in Google's Apache-2.0 Gemini skill; it does not request bypassing system policies, accessing secrets, or taking unrelated actions."
+    - rule_id: PG_EXFIL_URL_ENCODING
+      reason: "FP: matched the pricing and limits text in the gemini-decision-2 migration checklist (references/migration.md:259, 'put tokens, 0 output tokens, 262,144 input token limit, up to 1,000 questions per request'). It is plain documentation of model limits, with no URL construction, encoded data, credentials, or transmission instruction."
