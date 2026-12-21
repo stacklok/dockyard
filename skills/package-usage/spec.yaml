@@ -9,9 +9,9 @@ metadata:
 
 spec:
   repository: "https://github.com/pulumi/agent-skills"
-  ref: "973a156dcf5b67e4647ddbeeb52656ab6ab73652"
+  ref: "fe195529bcd970fcb0da6c8714baa50f6761dda1"
   path: "pulumi/skills/package-usage"
-  version: "0.1.16"
+  version: "0.1.17"
 
 provenance:
   repository_uri: "https://github.com/pulumi/agent-skills"
