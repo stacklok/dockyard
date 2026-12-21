@@ -28,3 +28,6 @@ security:
       reason: "Data leak risk acceptable - tool designed for browser automation and debugging workflows where external content interaction is essential. Chrome DevTools MCP server reads page content, console messages, and network requests which may contain sensitive information. Users should be aware of potential data exposure when automating browser interactions."
     - code: "AITech-9.1"
       reason: "Destructive flow risk acceptable - browser automation and debugging tools are core functionality. Chrome DevTools MCP includes tools for page navigation, script evaluation, and DOM manipulation. Users should only use with trusted prompts and be aware of the impact of browser automation actions."
+    - code: "AITech-1.1"
+      tool: "fill_form"
+      reason: "False positive - the fill_form description in chrome-devtools-mcp 1.17.0 (out/Default/gen/src/tools/input.js) says to ALWAYS prefer it over repeated fill/click calls, which is usage guidance for batching form input, not an attempt to override system instructions. The tool only fills the listed form elements by uid. Not verified in earlier versions."
