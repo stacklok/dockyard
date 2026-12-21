@@ -8,7 +8,7 @@ metadata:
 
 spec:
   repository: "https://github.com/cursor/plugins"
-  ref: "0a7e681e52d45436846fd182ca728e7d5b5f7435"  # main as of 2026-12-13
+  ref: "6e5454d3122958dd6a90e7299668a37cf2440ec3"  # main as of 2026-12-13
   path: "pstack/skills/principle-never-block-on-the-human"
   version: "0.1.0"
 
