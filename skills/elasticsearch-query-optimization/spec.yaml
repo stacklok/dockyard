@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/elastic/agent-skills"
   ref: "de813e531355b243860a66a94565fd36a49012e2"  # main as of 2026-10-08
   path: "skills/elasticsearch/elasticsearch-query-optimization"
-  version: "0.1.2"
+  version: "0.1.3"
 
 provenance:
   repository_uri: "https://github.com/elastic/agent-skills"
