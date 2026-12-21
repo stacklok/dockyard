@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/neondatabase/agent-skills"
   ref: "49da82f58bd3e9d5dd843129597d34393cb7a0c8"  # main as of 2026-09-18
   path: "skills/neon-postgres"
-  version: "0.1.17"
+  version: "0.1.18"
 
 provenance:
   repository_uri: "https://github.com/neondatabase/agent-skills"
