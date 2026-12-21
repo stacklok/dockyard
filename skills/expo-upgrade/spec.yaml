@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/expo/skills"
   ref: "759923e0f388dbdab41d014a47fbf87a74bf6621"  # main as of 2026-10-08
   path: "plugins/expo/skills/expo-upgrade"
-  version: "0.3.0"
+  version: "0.3.1"
 
 provenance:
   repository_uri: "https://github.com/expo/skills"
