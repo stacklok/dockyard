@@ -9,7 +9,7 @@ metadata:
 
 spec:
   repository: "https://github.com/mongodb/agent-skills"
-  ref: "967cbea1a51e6b9387304e1e88ebf57151207c70"
+  ref: "8ac2ad547e92e29c2c4e4ceb692088a214e14967"
   path: "skills/mongodb-atlas-stream-processing"
   version: "0.7.0"
 
