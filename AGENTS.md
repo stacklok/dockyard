@@ -104,14 +104,16 @@ Full policy: [docs/skill-versioning.md](docs/skill-versioning.md).
   (skills) or the spec types in `cmd/dockhand/main.go` (MCP servers) for the
   fields that are actually validated before inventing new ones.
 - **CI workflow gotcha**: `build-skills.yml` only rebuilds *changed* skills
-  on a normal push/PR, but rebuilds *all* ~200 skills when `cmd/dockhand/`
-  or `internal/skills/` changes, because those are the inputs that can
-  alter every built artifact. `build-containers.yml` does the same for
-  `cmd/dockhand/`. Keep that in mind before touching those paths on a
-  whim; it fans out into a large CI run. A `go.mod`/`go.sum` change (such
-  as a toolhive bump) only rebuilds what it actually affects: containers
-  whose generated Dockerfile differs (`scripts/ci/changed-dockerfiles.sh`),
-  and all skills only if the OCI packager changed
-  (`scripts/ci/skill-packager-changed.sh`). On PRs, `check-skills.yml`
-  still validates every skill's SKILL.md, but in a single job rather than
-  a matrix.
+  on a normal push/PR. When `cmd/dockhand/` or `internal/skills/` changes,
+  or a `go.mod`/`go.sum` change alters the OCI packager
+  (`scripts/ci/skill-packager-changed.sh`, which includes the Go version),
+  every skill is a rebuild candidate: on main, `plan-skill-builds` builds
+  each one locally and publishes only those whose digest differs from the
+  published artifact (`scripts/ci/filter-unchanged-skills.sh`). PR checks
+  in `check-skills.yml` validate and build every skill in single jobs.
+  `build-containers.yml` rebuilds every container for `cmd/dockhand/`
+  changes, and for `go.mod`/`go.sum` changes only containers whose
+  generated Dockerfile differs (`scripts/ci/changed-dockerfiles.sh`). Keep
+  that in mind before touching those paths on a whim. GitHub caps a matrix
+  at 256 jobs and silently drops an over-cap job, so don't add a
+  one-cell-per-skill matrix over the whole catalog.
