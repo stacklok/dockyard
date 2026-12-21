@@ -9,7 +9,7 @@ metadata:
 
 spec:
   repository: "https://github.com/stripe/ai"
-  ref: "ddbb32594e7eddc992b49cd610ba1d63b6ce8dd0"  # main as of 2026-11-23
+  ref: "8d96446740143586ef7f4d88e65873669764ab8b"  # main as of 2026-11-23
   path: "skills/stripe-best-practices"
   version: "0.2.9"
 
