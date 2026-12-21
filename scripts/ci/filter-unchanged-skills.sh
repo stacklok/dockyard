@@ -28,6 +28,14 @@
 #     publishing the skills whose own spec changed. The next core rebuild
 #     checks it again.
 #
+# Skipping is for isolated failures. Two patterns point at a systemic
+# problem (broken registry login, missing packages: read, an outage, a wrong
+# REGISTRY_PREFIX) and make the script exit non-zero instead, since skipping
+# would publish nothing and leave a green run:
+#   - More than 10% of lookups fail.
+#   - No candidate resolves to a published artifact at all (every one is
+#     unpublished or failed), with at least 10 candidates.
+#
 # Requires docker with buildx (preinstalled on GitHub-hosted runners) and yq.
 set -euo pipefail
 
@@ -116,5 +124,17 @@ done
 summary lookupfail | while read -r _ spec detail; do
   echo "::warning title=Registry lookup failed::${spec}: ${detail} Skipping its rebuild; the next core rebuild checks it again." >&2
 done
+
+total=$(wc -l < "$work/all" | tr -d ' ')
+failed=$(summary lookupfail | wc -l | tr -d ' ')
+resolved=$({ summary same; summary differs; summary buildfail; } | wc -l | tr -d ' ')
+if [ $(( failed * 10 )) -gt "$total" ]; then
+  echo "::error title=Registry lookups failing::${failed} of ${total} registry lookups failed; this looks systemic (login, permissions, or outage), not one bad skill." >&2
+  exit 1
+fi
+if [ "$total" -ge 10 ] && [ "$resolved" -eq 0 ]; then
+  echo "::error title=No published skills found::None of ${total} candidates resolved to a published artifact under ${REGISTRY_PREFIX}; check the registry prefix and token." >&2
+  exit 1
+fi
 
 { summary differs; summary buildfail; } | awk '{print $2}' | sort
