@@ -9,9 +9,9 @@ metadata:
 
 spec:
   repository: "https://github.com/mattpocock/skills"
-  ref: "0cf239c83ccd814b53e8d526dd7bef0e9a49aca3"  # main as of 2026-08-06
+  ref: "6634aff3416b6cd9cc6ac825ab68349096ff35eb"  # main as of 2026-08-06
   path: "skills/engineering/diagnosing-bugs"
-  version: "0.4.10"
+  version: "0.4.11"
 
 provenance:
   repository_uri: "https://github.com/mattpocock/skills"
