@@ -9,7 +9,7 @@ metadata:
 
 spec:
   repository: "https://github.com/datadog-labs/agent-skills"
-  ref: "cbb25272efcf36744df943f8136ac472a9f93ae9"  # main as of 2026-04-15
+  ref: "372b6edd884d134670e8c7a88f9d12deb3d3d4f3"  # main as of 2026-04-15
   path: "dd-apm"
   version: "0.8.0"
 
