@@ -9,7 +9,7 @@ metadata:
 
 spec:
   repository: "https://github.com/atlassian/forge-skills"
-  ref: "73765c9f6a8b32981756cbb78a20144dce49420a"  # main as of 2026-04-19
+  ref: "5425375e1ebea829d3df5b2036199ae0ec933517"  # main as of 2026-04-19
   path: "skills/forge-app-review"
   version: "0.4.3"
 
