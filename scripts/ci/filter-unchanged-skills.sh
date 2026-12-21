@@ -17,6 +17,9 @@
 #   - Published digest equals the local build: dropped.
 #   - Digests differ: kept.
 #   - Local build fails: kept, so the publish job surfaces the error.
+#   - Local build succeeds but prints no Digest: line: the script exits 1. A
+#     changed dockhand output format would otherwise keep every skill and
+#     republish them unsigned.
 #   - No artifact is published under the tag: dropped with a warning. These
 #     skills are rebuilt on "prior trust" (no fresh scan), which only holds
 #     for a skill that was published after passing a scan. A missing tag
@@ -56,7 +59,7 @@ fi
 export DOCKHAND="$1" REGISTRY_PREFIX work
 
 # Args: $1 = spec path. Appends "<verdict> <spec> <detail>" to a per-skill
-# result file. Verdicts: same, differs, buildfail, unpublished, lookupfail.
+# result file. Verdicts: same, differs, buildfail, nodigest, unpublished, lookupfail.
 check_one() {
   spec="$1"
   name=$(basename "$(dirname "$spec")")
@@ -73,7 +76,7 @@ check_one() {
     fi
     # GHCR words a missing package or tag differently depending on whether
     # the package exists and is readable by the token.
-    if grep -qiE 'not found|manifest unknown|name unknown|404' "$out.err"; then
+    if grep -qiE 'not found|manifest unknown|name unknown|\b404\b' "$out.err"; then
       echo "unpublished $spec $ref" > "$out"
       return 0
     fi
@@ -92,7 +95,7 @@ check_one() {
   fi
   local_digest=$(awk '/^Digest:/{print $2}' "$out.build")
   if [ -z "$local_digest" ]; then
-    echo "buildfail $spec no Digest line in dockhand output" > "$out"
+    echo "nodigest $spec" > "$out"
   elif [ "$local_digest" = "$remote" ]; then
     echo "same $spec $local_digest" > "$out"
   else
@@ -114,6 +117,9 @@ summary() { awk -v v="$1" '$1 == v' "$work/all"; }
 summary unpublished | while read -r _ spec ref; do
   echo "::warning title=Skill not published::${ref} is not published; skipping its rebuild. A core rebuild republishes on prior trust and must not be a skill's first publish. Re-run that skill's own publish." >&2
 done
+summary nodigest | while read -r _ spec; do
+  echo "::error title=No digest from dockhand::dockhand build-skill succeeded for ${spec} but printed no Digest: line. Its output format likely changed; failing rather than republishing skills that cannot be signed." >&2
+done
 summary buildfail | while read -r _ spec _; do
   echo "Local build failed for ${spec}; keeping it so the publish job reports the error." >&2
 done
@@ -124,6 +130,10 @@ done
 summary lookupfail | while read -r _ spec detail; do
   echo "::warning title=Registry lookup failed::${spec}: ${detail} Skipping its rebuild; the next core rebuild checks it again." >&2
 done
+
+if [ -n "$(summary nodigest)" ]; then
+  exit 1
+fi
 
 total=$(wc -l < "$work/all" | tr -d ' ')
 failed=$(summary lookupfail | wc -l | tr -d ' ')
