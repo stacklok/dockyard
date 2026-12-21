@@ -9,9 +9,9 @@ metadata:
 
 spec:
   repository: "https://github.com/vercel/next.js"
-  ref: "8556743b21c0b2125a98d677a08a0615a6edcf20"  # canary as of 2026-08-06
+  ref: "dd45957cf1aac970cfdbb7b88719c2fbf5a4c96c"  # canary as of 2026-08-06
   path: "skills/next-partial-prefetching-adoption"
-  version: "0.6.3"
+  version: "0.6.4"
 
 provenance:
   repository_uri: "https://github.com/vercel/next.js"
