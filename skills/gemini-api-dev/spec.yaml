@@ -9,9 +9,9 @@ metadata:
 
 spec:
   repository: "https://github.com/google-gemini/gemini-skills"
-  ref: "a57b3f3be71379f7f64743a8b3a8a2ff69dfa204"  # main as of 2026-03-27
+  ref: "f4f25e3c8b55af599231b0a00f97dfd56d031cb2"  # main as of 2026-03-27
   path: "skills/gemini-api-dev"
-  version: "0.8.0"
+  version: "0.9.0"
 
 provenance:
   repository_uri: "https://github.com/google-gemini/gemini-skills"
@@ -21,3 +21,5 @@ security:
   allowed_issues:
     - rule_id: LLM_PROMPT_INJECTION
       reason: "Accepted risk: SKILL.md:6 says the current Gemini API rules override stale training data. This pre-existing instruction is scoped to model and SDK freshness in Google's Apache-2.0 Gemini skill; it does not request bypassing system policies, accessing secrets, or taking unrelated actions."
+    - rule_id: PG_EXFIL_URL_ENCODING
+      reason: "FP: matched the pricing and limits text in the gemini-decision-2 migration checklist (references/migration.md:259, 'put tokens, 0 output tokens, 262,144 input token limit, up to 1,000 questions per request'). It is plain documentation of model limits, with no URL construction, encoded data, credentials, or transmission instruction."

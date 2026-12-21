@@ -9,9 +9,9 @@ metadata:
 
 spec:
   repository: "https://github.com/google-gemini/gemini-skills"
-  ref: "a57b3f3be71379f7f64743a8b3a8a2ff69dfa204"  # main as of 2026-03-27
+  ref: "f4f25e3c8b55af599231b0a00f97dfd56d031cb2"  # main as of 2026-03-27
   path: "skills/gemini-live-api-dev"
-  version: "0.8.0"
+  version: "0.9.0"
 
 provenance:
   repository_uri: "https://github.com/google-gemini/gemini-skills"
