@@ -9,6 +9,8 @@ on:
       - 'internal/skills/**'
       - 'scripts/skill-scan/**'
       - 'scripts/ci/skill-packager-changed.sh'
+      - 'scripts/ci/run-skill-checks.sh'
+      - 'scripts/ci/filter-unchanged-skills.sh'
       - '.github/workflows/build-skills.yml'
       - '.github/workflows/trusted-skill-scan.yml'
       - '.github/workflows/skill-scan-report.yml'
@@ -39,6 +41,7 @@ jobs:
       contents: read
     outputs:
       changed-configs: ${{ steps.find-configs.outputs.changed-configs }}
+      rebuild-configs: ${{ steps.find-configs.outputs.rebuild-configs }}
       scan-configs: ${{ steps.find-configs.outputs.scan-configs }}
       smoke: ${{ steps.find-configs.outputs.smoke }}
     steps:
@@ -88,6 +91,7 @@ jobs:
           if [ -z "$all_configs" ]; then
             echo "No skill configurations found"
             echo "changed-configs=[]" >> $GITHUB_OUTPUT
+            echo "rebuild-configs=[]" >> $GITHUB_OUTPUT
             echo "scan-configs=[]" >> $GITHUB_OUTPUT
             exit 0
           fi
@@ -138,8 +142,16 @@ jobs:
             fi
           done
 
-          if core_rebuild_needed "$changed_files"; then
-            echo "Core build inputs changed - rebuilding all skill configurations (scan only changed specs)"
+          # On a core rebuild, the skills whose spec did not change are only
+          # candidates: plan-skill-builds builds each one locally and keeps
+          # only those whose digest differs from the published artifact.
+          # A change to the digest filter itself also makes every skill a
+          # candidate, so edits to it get exercised. With the packager
+          # unchanged, it should publish nothing.
+          configs_to_rebuild=""
+          if core_rebuild_needed "$changed_files" || grep -qx 'scripts/ci/filter-unchanged-skills.sh' <<<"$changed_files"; then
+            echo "Core build inputs or the digest filter changed - checking all skill configurations for changed digests (scan only changed specs)"
+            configs_to_rebuild=$(comm -23 <(echo "$all_configs") <(echo "$configs_to_build" | grep -v '^$' | sort))
             configs_to_build="$all_configs"
           fi
 
@@ -155,11 +167,24 @@ jobs:
           # republish an unrelated representative skill.
 
           configs_json=$(echo "$configs_to_build" | grep -v '^$' | jq -R -s -c 'split("\n")[:-1]')
+          rebuild_configs_json=$(echo "$configs_to_rebuild" | grep -v '^$' | jq -R -s -c 'split("\n")[:-1]')
           scan_configs_json=$(echo "$configs_to_scan" | grep -v '^$' | jq -R -s -c 'split("\n")[:-1]')
+
+          # skill-security-scan runs one matrix cell per scanned skill, and a
+          # matrix is capped at 256 jobs. GitHub silently drops a job whose
+          # matrix is over the cap, so fail here with a readable error.
+          scan_count=$(jq length <<<"$scan_configs_json")
+          if [ "$scan_count" -gt 256 ]; then
+            echo "::error title=Too many skills to scan::${scan_count} skill specs changed in one push; the scan matrix is capped at 256. Split the change."
+            exit 1
+          fi
+
           echo "changed-configs=$configs_json" >> $GITHUB_OUTPUT
+          echo "rebuild-configs=$rebuild_configs_json" >> $GITHUB_OUTPUT
           echo "scan-configs=$scan_configs_json" >> $GITHUB_OUTPUT
           echo "smoke=$smoke" >> $GITHUB_OUTPUT
-          echo "Skill configurations to build: $configs_json"
+          echo "Skill configurations to validate: $configs_json"
+          echo "Rebuild candidates (digest check): $rebuild_configs_json"
           echo "Skill configurations to scan: $scan_configs_json"
 
   # Compile dockhand once per run so the validate-skills and
@@ -195,14 +220,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  # Validate in one job (parallel within the job) rather than one matrix cell
+  # per skill: a core rebuild validates the whole catalog, which is more than
+  # the 256-job matrix cap.
   validate-skills:
     needs: [discover-skill-configs, build-dockhand]
     runs-on: ubuntu-latest
     if: ${{ needs.discover-skill-configs.outputs.changed-configs != '[]' }}
-    strategy:
-      matrix:
-        config: ${{ fromJson(needs.discover-skill-configs.outputs.changed-configs) }}
-      fail-fast: false
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -221,12 +246,95 @@ jobs:
       - name: Install dockhand
         run: install -m 0755 /tmp/dockhand-bin/dockhand /tmp/dockhand
 
-      - name: Validate skill
+      - name: Validate skills
         env:
-          CONFIG_FILE: ${{ matrix.config }}
+          CONFIGS: ${{ needs.discover-skill-configs.outputs.changed-configs }}
+        run: jq -r '.[]' <<<"$CONFIGS" | scripts/ci/run-skill-checks.sh /tmp/dockhand validate-skill
+
+  # Decide what build-skill-artifacts publishes. Skills whose spec changed are
+  # always published. On a core rebuild, every other skill is built locally
+  # and kept only if its digest differs from the published artifact (see
+  # scripts/ci/filter-unchanged-skills.sh): the packager is reproducible, so
+  # most core changes (a Go patch release, a dependency bump) change nothing
+  # and should republish nothing. The result is split into two shards of at
+  # most 256, the matrix cap, for the two publish jobs.
+  plan-skill-builds:
+    needs: [discover-skill-configs, build-dockhand]
+    runs-on: ubuntu-latest
+    if: ${{ github.ref == 'refs/heads/main' && needs.discover-skill-configs.outputs.changed-configs != '[]' }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      shard-1: ${{ steps.plan.outputs.shard-1 }}
+      shard-2: ${{ steps.plan.outputs.shard-2 }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - name: Checkout repository
+        if: needs.discover-skill-configs.outputs.rebuild-configs != '[]'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install yq
+        if: needs.discover-skill-configs.outputs.rebuild-configs != '[]'
+        uses: mikefarah/yq@c445872bc57a912fb752f753abb620fd249f8f09 # v4.55.1
+
+      - name: Log in to Container Registry
+        if: needs.discover-skill-configs.outputs.rebuild-configs != '[]'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Artifacts do not preserve the executable bit.
+      - name: Download dockhand
+        if: needs.discover-skill-configs.outputs.rebuild-configs != '[]'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dockhand
+          path: /tmp/dockhand-bin
+
+      - name: Install dockhand
+        if: needs.discover-skill-configs.outputs.rebuild-configs != '[]'
+        run: install -m 0755 /tmp/dockhand-bin/dockhand /tmp/dockhand
+
+      - name: Plan skill builds
+        id: plan
+        env:
+          CHANGED_CONFIGS: ${{ needs.discover-skill-configs.outputs.changed-configs }}
+          REBUILD_CONFIGS: ${{ needs.discover-skill-configs.outputs.rebuild-configs }}
+          REGISTRY_PREFIX: ${{ env.REGISTRY }}/${{ github.repository }}/skills
         run: |
-          echo "Validating skill: $CONFIG_FILE"
-          /tmp/dockhand validate-skill --config "$CONFIG_FILE"
+          set -euo pipefail
+
+          # Skills whose own spec changed: everything in changed-configs that
+          # is not merely a rebuild candidate.
+          spec_changed=$(jq -c --argjson r "$REBUILD_CONFIGS" '. - $r' <<<"$CHANGED_CONFIGS")
+
+          rebuild='[]'
+          if [ "$REBUILD_CONFIGS" != "[]" ]; then
+            rebuild=$(jq -r '.[]' <<<"$REBUILD_CONFIGS" \
+              | scripts/ci/filter-unchanged-skills.sh /tmp/dockhand \
+              | jq -R -s -c 'split("\n")[:-1]')
+          fi
+
+          build=$(jq -c -n --argjson a "$spec_changed" --argjson b "$rebuild" '$a + $b | unique')
+          count=$(jq length <<<"$build")
+          if [ "$count" -gt 512 ]; then
+            echo "::error title=Too many skills to publish::${count} skills need publishing; the two publish shards hold 512. Add a shard to build-skills.yml."
+            exit 1
+          fi
+
+          {
+            echo "shard-1=$(jq -c '.[:256]' <<<"$build")"
+            echo "shard-2=$(jq -c '.[256:]' <<<"$build")"
+            echo "count=$count"
+          } >> "$GITHUB_OUTPUT"
+          echo "Spec changed: $(jq length <<<"$spec_changed"), rebuilt with a changed digest: $(jq length <<<"$rebuild"), publishing: $count"
+          echo "Skills to publish: $build"
 
   # A successful trusted scan is the release decision for the exact skill
   # content reviewed on the merged PR. Main reuses that decision instead of
@@ -700,8 +808,13 @@ jobs:
             scan-approval.json
           retention-days: 30
 
+  # The publish matrix is split across this job and build-skill-artifacts-2
+  # because a matrix is capped at 256 jobs. plan-skill-builds fills shard 2
+  # only when more than 256 skills need publishing, which takes a packager
+  # change that alters most of the catalog. The second job reuses these steps
+  # through the &publish-skill-steps anchor.
   build-skill-artifacts:
-    needs: [discover-skill-configs, build-dockhand, validate-skills, skill-security-scan]
+    needs: [discover-skill-configs, build-dockhand, validate-skills, skill-security-scan, plan-skill-builds]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Aggregate scan result is intentionally not gated here. A failure in one
@@ -709,10 +822,10 @@ jobs:
     # `Pre-flight scan gate` step below preserves the security gate at the
     # individual skill level by reading scan-summary.json from the artifact
     # produced by skill-security-scan (uploaded with `if: always()`).
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.discover-skill-configs.outputs.changed-configs != '[]' && needs.validate-skills.result == 'success' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan-skill-builds.result == 'success' && needs.plan-skill-builds.outputs.shard-1 != '[]' && needs.validate-skills.result == 'success' }}
     strategy:
       matrix:
-        config: ${{ fromJson(needs.discover-skill-configs.outputs.changed-configs) }}
+        config: ${{ fromJson(needs.plan-skill-builds.outputs.shard-1) }}
       fail-fast: false
       # Cap concurrency so a full rebuild (toolhive bump) doesn't fan out to
       # ~160 cells that each push a manifest plus signatures and attestations
@@ -727,7 +840,7 @@ jobs:
       id-token: write  # Needed for OIDC token (cosign keyless signing, attestations)
       attestations: write  # Needed for actions/attest and actions/attest-build-provenance to publish attestations
 
-    steps:
+    steps: &publish-skill-steps
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1072,8 +1185,29 @@ jobs:
             echo "| Provenance | Attested (SLSA) |" >> $GITHUB_STEP_SUMMARY
           fi
 
+  # Second publish shard; see build-skill-artifacts. It waits for shard 1 so
+  # the two never push concurrently, which would double the GHCR write rate
+  # that max-parallel exists to cap. A failed cell in shard 1 does not block
+  # it, matching fail-fast: false within a shard.
+  build-skill-artifacts-2:
+    needs: [discover-skill-configs, build-dockhand, validate-skills, skill-security-scan, plan-skill-builds, build-skill-artifacts]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan-skill-builds.result == 'success' && needs.plan-skill-builds.outputs.shard-2 != '[]' && needs.validate-skills.result == 'success' }}
+    strategy:
+      matrix:
+        config: ${{ fromJson(needs.plan-skill-builds.outputs.shard-2) }}
+      fail-fast: false
+      max-parallel: 20
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps: *publish-skill-steps
+
   summary:
-    needs: [discover-skill-configs, validate-skills, skill-security-scan, build-skill-artifacts]
+    needs: [discover-skill-configs, validate-skills, skill-security-scan, plan-skill-builds, build-skill-artifacts, build-skill-artifacts-2]
     runs-on: ubuntu-latest
     if: always()
     permissions:
@@ -1083,17 +1217,23 @@ jobs:
         env:
           CONFIGS: ${{ needs.discover-skill-configs.outputs.changed-configs }}
           SCAN_CONFIGS: ${{ needs.discover-skill-configs.outputs.scan-configs }}
+          PUBLISH_COUNT: ${{ needs.plan-skill-builds.outputs.count || '0' }}
           VALIDATE_RESULT: ${{ needs.validate-skills.result }}
           SCAN_RESULT: ${{ needs.skill-security-scan.result }}
+          PLAN_RESULT: ${{ needs.plan-skill-builds.result }}
           BUILD_RESULT: ${{ needs.build-skill-artifacts.result }}
+          BUILD_2_RESULT: ${{ needs.build-skill-artifacts-2.result }}
         run: |
           echo "## Skill Build Pipeline Summary" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Stage | Result |" >> $GITHUB_STEP_SUMMARY
           echo "|-------|--------|" >> $GITHUB_STEP_SUMMARY
           echo "| Trigger | ${{ github.event_name }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Skills to build | $(echo "$CONFIGS" | jq '. | length') |" >> $GITHUB_STEP_SUMMARY
+          echo "| Skills to validate | $(echo "$CONFIGS" | jq '. | length') |" >> $GITHUB_STEP_SUMMARY
+          echo "| Skills to publish | ${PUBLISH_COUNT} |" >> $GITHUB_STEP_SUMMARY
           echo "| Skills to scan | $(echo "$SCAN_CONFIGS" | jq '. | length') |" >> $GITHUB_STEP_SUMMARY
           echo "| Validation | ${VALIDATE_RESULT} |" >> $GITHUB_STEP_SUMMARY
           echo "| Security scan | ${SCAN_RESULT} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Publish plan | ${PLAN_RESULT} |" >> $GITHUB_STEP_SUMMARY
           echo "| Build | ${BUILD_RESULT} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Build (shard 2) | ${BUILD_2_RESULT} |" >> $GITHUB_STEP_SUMMARY
