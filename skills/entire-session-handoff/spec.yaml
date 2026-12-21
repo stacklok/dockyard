@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/entireio/skills"
   ref: "e0cb36e41fca79d44a1a8a4dfa5b883530be5d7a"  # main as of 2026-05-07
   path: "skills/session-handoff"
-  version: "0.3.1"
+  version: "0.3.2"
 
 provenance:
   repository_uri: "https://github.com/entireio/skills"
