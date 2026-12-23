@@ -152,6 +152,22 @@ function testFile(filePath, patterns) {
   };
 }
 
+// Specs whose updates a person must look at even when CI is green
+const NEEDS_REVIEW = /^\s+overrides:|^\s+insecure_ignore:\s*true/m;
+
+// Find specs that need a person but that renovate.json would automerge
+function findUnreviewedSpecs(config, specFiles) {
+  const manual = config.packageRules
+    .filter(rule => rule.automerge === false)
+    .flatMap(rule => rule.matchFileNames || []);
+
+  return specFiles.filter(file =>
+    /^(npx|uvx|go)\//.test(file) &&
+    !manual.includes(file) &&
+    NEEDS_REVIEW.test(fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'))
+  );
+}
+
 // Main test function
 async function runTests() {
   console.log(`${colors.cyan}═══════════════════════════════════════════════════════════${colors.reset}`);
@@ -217,8 +233,14 @@ async function runTests() {
   console.log(`${colors.green}Passed: ${passedCount}${colors.reset}`);
   console.log(`${colors.red}Failed: ${failedCount}${colors.reset}\n`);
   
+  const unreviewed = findUnreviewedSpecs(config, specFiles);
+  for (const file of unreviewed) {
+    console.log(`${colors.red}✗${colors.reset} ${file}`);
+    console.log(`  ${colors.red}Has overrides or insecure_ignore: add it to the matchFileNames list with "automerge": false in renovate.json${colors.reset}\n`);
+  }
+
   // Exit with appropriate code
-  if (failedCount > 0) {
+  if (failedCount > 0 || unreviewed.length > 0) {
     console.log(`${colors.red}✗ Some tests failed${colors.reset}`);
     process.exit(1);
   } else {

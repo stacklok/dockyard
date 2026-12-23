@@ -3,7 +3,8 @@
   "extends": [
     "config:recommended",
     "helpers:pinGitHubActionDigests",
-    "schedule:weekly"
+    "schedule:weekly",
+    "github>stacklok/.github//renovate/automerge"
   ],
   "labels": ["dependencies"],
   "postUpdateOptions": ["gomodTidy"],
@@ -43,6 +44,43 @@
       "matchManagers": ["pip_requirements"],
       "matchPackageNames": ["cisco-ai-skill-scanner"],
       "allowedVersions": "!=2.1.0"
+    },
+    {
+      "description": "Skills stay with a person: the release app pushes the spec.version bump to these PRs, and an app cannot approve its own push. No release age either, because a branch commit has no release date and the 3-day wait of the automerge preset would hold every skill update back forever.",
+      "matchDatasources": ["git-refs"],
+      "minimumReleaseAge": null,
+      "automerge": false
+    },
+    {
+      "description": "Servers that need a look even when CI is green: with spec.overrides, a new version can make an override stale, which the override check only comments on; with security.insecure_ignore, the MCP security scan does not block. test/renovate fails when a spec has one of the two and is not listed here.",
+      "matchFileNames": [
+        "npx/astra-db-mcp/spec.yaml",
+        "npx/clarity-mcp-server/spec.yaml",
+        "npx/firebase-tools/spec.yaml",
+        "npx/next-devtools-mcp/spec.yaml",
+        "npx/octocode-mcp/spec.yaml",
+        "npx/perplexity-ask/spec.yaml",
+        "npx/stripe-mcp/spec.yaml",
+        "uvx/okta/spec.yaml"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "The scanners decide whether every other update is safe to publish, so a person updates them.",
+      "matchManagers": ["pip_requirements"],
+      "automerge": false
+    },
+    {
+      "description": "Container images stay with a person. Some registries give Renovate no release date, and the 3-day wait of the automerge preset would hold those updates back forever.",
+      "matchDatasources": ["docker"],
+      "minimumReleaseAge": null,
+      "automerge": false
+    },
+    {
+      "description": "Our own modules skip the release age of the automerge preset, so fixes reach this repo right away.",
+      "matchManagers": ["gomod"],
+      "matchPackageNames": ["github.com/stacklok/**"],
+      "minimumReleaseAge": null
     }
   ],
   "customManagers": [
