@@ -52,7 +52,7 @@
       "automerge": false
     },
     {
-      "description": "Servers that need a look even when CI is green: with spec.overrides, a new version can make an override stale, which the override check only comments on; with security.insecure_ignore, the MCP security scan does not block. test/renovate fails when a spec has one of the two and is not listed here.",
+      "description": "Servers that need a look even when CI is green: with spec.overrides or spec.constraints, a new version can make a pin stale, which the override check only comments on for npx and does not look at for uvx; with security.insecure_ignore, the MCP security scan does not block. test/renovate fails when a spec has one of the three and is not listed here.",
       "matchFileNames": [
         "npx/astra-db-mcp/spec.yaml",
         "npx/clarity-mcp-server/spec.yaml",
@@ -61,6 +61,8 @@
         "npx/octocode-mcp/spec.yaml",
         "npx/perplexity-ask/spec.yaml",
         "npx/stripe-mcp/spec.yaml",
+        "uvx/adb-mysql-mcp-server/spec.yaml",
+        "uvx/chroma-mcp/spec.yaml",
         "uvx/okta/spec.yaml"
       ],
       "automerge": false

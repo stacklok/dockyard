@@ -153,7 +153,7 @@ function testFile(filePath, patterns) {
 }
 
 // Specs whose updates a person must look at even when CI is green
-const NEEDS_REVIEW = /^\s+overrides:|^\s+insecure_ignore:\s*true/m;
+const NEEDS_REVIEW = /^\s+(overrides|constraints):|^\s+insecure_ignore:\s*(true|yes|on)\b/im;
 
 // Find specs that need a person but that renovate.json would automerge
 function findUnreviewedSpecs(config, specFiles) {
@@ -236,7 +236,7 @@ async function runTests() {
   const unreviewed = findUnreviewedSpecs(config, specFiles);
   for (const file of unreviewed) {
     console.log(`${colors.red}✗${colors.reset} ${file}`);
-    console.log(`  ${colors.red}Has overrides or insecure_ignore: add it to the matchFileNames list with "automerge": false in renovate.json${colors.reset}\n`);
+    console.log(`  ${colors.red}Has overrides, constraints or insecure_ignore: add it to the matchFileNames list with "automerge": false in renovate.json${colors.reset}\n`);
   }
 
   // Exit with appropriate code
