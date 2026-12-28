@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/getsentry/skills"
   ref: "6bc9c0e69772c3511c424a063e78f396566927dd"
   path: "skills/gha-security-review"
-  version: "0.8.0"
+  version: "0.9.0"
 
 provenance:
   repository_uri: "https://github.com/getsentry/skills"
