@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/datadog-labs/agent-skills"
   ref: "d3eca44756f516b88c59badca368f2414f5159c4"
   path: "agent-observability/agent-observability-experiment-analyzer"
-  version: "0.8.0"
+  version: "0.8.1"
 
 provenance:
   repository_uri: "https://github.com/datadog-labs/agent-skills"
