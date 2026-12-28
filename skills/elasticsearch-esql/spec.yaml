@@ -9,9 +9,9 @@ metadata:
 
 spec:
   repository: "https://github.com/elastic/agent-skills"
-  ref: "de813e531355b243860a66a94565fd36a49012e2"  # main as of 2026-10-08
+  ref: "73360597b91126b30626295178c943d6df685795"  # main as of 2026-10-08
   path: "skills/elasticsearch/elasticsearch-esql"
-  version: "0.2.2"
+  version: "0.2.3"
 
 provenance:
   repository_uri: "https://github.com/elastic/agent-skills"
