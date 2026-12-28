@@ -11,7 +11,7 @@ spec:
   repository: "https://github.com/vercel/next.js"
   ref: "ccb4f12ebbdf5f61edc266c51f37309cc894a51c"  # canary as of 2026-08-06
   path: "skills/next-cache-components-adoption"
-  version: "0.6.4"
+  version: "0.7.0"
 
 provenance:
   repository_uri: "https://github.com/vercel/next.js"
