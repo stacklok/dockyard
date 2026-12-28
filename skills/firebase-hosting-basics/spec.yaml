@@ -9,9 +9,9 @@ metadata:
 
 spec:
   repository: "https://github.com/firebase/agent-skills"
-  ref: "6bacac67107360520b53232f54c1cd44e373a813"
+  ref: "0cda37b501bfe644b95e821bbf872de4f6efe820"
   path: "skills/firebase-hosting-basics"
-  version: "0.6.1"
+  version: "0.7.0"
 
 provenance:
   repository_uri: "https://github.com/firebase/agent-skills"
