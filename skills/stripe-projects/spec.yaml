@@ -9,9 +9,9 @@ metadata:
 
 spec:
   repository: "https://github.com/stripe/ai"
-  ref: "8d96446740143586ef7f4d88e65873669764ab8b"  # main as of 2026-11-23
+  ref: "335fe82ee80360ef58431ed621446dcc5ecad105"  # main as of 2026-11-23
   path: "skills/stripe-projects"
-  version: "0.3.10"
+  version: "0.3.11"
 
 provenance:
   repository_uri: "https://github.com/stripe/ai"
