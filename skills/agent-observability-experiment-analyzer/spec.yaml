@@ -9,7 +9,7 @@ metadata:
 
 spec:
   repository: "https://github.com/datadog-labs/agent-skills"
-  ref: "372b6edd884d134670e8c7a88f9d12deb3d3d4f3"
+  ref: "d3eca44756f516b88c59badca368f2414f5159c4"
   path: "agent-observability/agent-observability-experiment-analyzer"
   version: "0.8.0"
 
