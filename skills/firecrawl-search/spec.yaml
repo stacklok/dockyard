@@ -1,0 +1,18 @@
+# Firecrawl Search Skill
+# Search the web and discover Firecrawl Alexandria data tools through the Firecrawl CLI.
+# Source: https://github.com/firecrawl/skills
+# Will publish as: ghcr.io/stacklok/dockyard/skills/firecrawl-search:0.1.0
+
+metadata:
+  name: firecrawl-search
+  description: "Find web sources with query-relevant page excerpts and optional full-page content, and discover workflows, data APIs, and indexes. Use for web research or finding structured records, listings, transcripts, and datasets. Supports semantic tool discovery, domain matching, and progressive catalogue browsing."
+
+spec:
+  repository: "https://github.com/firecrawl/skills"
+  ref: "1d4b0728d0f448cafef2eb8370c907fde7cb6f42"  # main as of 2026-12-03
+  path: "skills/core/firecrawl-search"
+  version: "0.1.0"
+
+provenance:
+  repository_uri: "https://github.com/firecrawl/skills"
+  repository_ref: "refs/heads/main"

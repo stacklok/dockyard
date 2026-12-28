@@ -1,0 +1,18 @@
+# Firecrawl CLI Skill
+# Search, scrape, map, crawl and interact with the web through the Firecrawl CLI.
+# Source: https://github.com/firecrawl/skills
+# Will publish as: ghcr.io/stacklok/dockyard/skills/firecrawl:0.1.0
+
+metadata:
+  name: firecrawl
+  description: "Any live-web task via the Firecrawl CLI, including ordinary web research: searching the web, reading or extracting pages, gathering sources, discovering site URLs, bulk extraction, downloading a site, change alerts, or pages needing clicks/login. Web only; local files route to firecrawl-parse. For US legal or regulatory questions use gov; for papers use firecrawl-research-index; for library, API, error, or bug questions use firecrawl-developer-index."
+
+spec:
+  repository: "https://github.com/firecrawl/skills"
+  ref: "1d4b0728d0f448cafef2eb8370c907fde7cb6f42"  # main as of 2026-12-03
+  path: "skills/core/firecrawl"
+  version: "0.1.0"
+
+provenance:
+  repository_uri: "https://github.com/firecrawl/skills"
+  repository_ref: "refs/heads/main"

@@ -1,0 +1,18 @@
+# Firecrawl Alexandria Skill
+# Discover and run data provider tools in Firecrawl Alexandria through Firecrawl search and scrape.
+# Source: https://github.com/firecrawl/skills
+# Will publish as: ghcr.io/stacklok/dockyard/skills/firecrawl-alexandria:0.1.0
+
+metadata:
+  name: firecrawl-alexandria
+  description: "Find a direct path to structured data through ready-made workflows, data APIs, and indexes. Follow the search skill to discover and inspect tools, then the scrape skill to execute them."
+
+spec:
+  repository: "https://github.com/firecrawl/skills"
+  ref: "1d4b0728d0f448cafef2eb8370c907fde7cb6f42"  # main as of 2026-12-03
+  path: "skills/core/firecrawl-alexandria"
+  version: "0.1.0"
+
+provenance:
+  repository_uri: "https://github.com/firecrawl/skills"
+  repository_ref: "refs/heads/main"
