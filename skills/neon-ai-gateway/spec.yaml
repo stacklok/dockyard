@@ -19,7 +19,7 @@ metadata:
 
 spec:
   repository: "https://github.com/neondatabase/agent-skills"
-  ref: "49da82f58bd3e9d5dd843129597d34393cb7a0c8"  # main as of 2026-09-18
+  ref: "7fe7e4b6a1f8782c4c7f479f26c61bba45707fbb"  # main as of 2026-09-18
   path: "skills/neon-ai-gateway"
   version: "0.1.9"
 
