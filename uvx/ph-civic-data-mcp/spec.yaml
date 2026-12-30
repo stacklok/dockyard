@@ -1,0 +1,12 @@
+metadata:
+  name: ph-civic-data-mcp
+  description: "Query Philippine public census, geographic, procurement and hazard data over MCP"
+  protocol: uvx
+
+spec:
+  package: ph-civic-data-mcp
+  version: "1.0.0"
+
+provenance:
+  repository_uri: "https://github.com/xmpuspus/ph-civic-data-mcp"
+  repository_ref: "refs/tags/v1.0.0"
